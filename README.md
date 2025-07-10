@@ -28,8 +28,8 @@ StatsHubLoader — это приложение для выгрузки данн�
 
 ### Клонирование репозитория
 ```bash
-git clone https://github.com/your-repo/statshubloader.git
-cd statshubloader
+git clone https://github.com/statshub-ru/-statshub_loader.git
+cd statshub_loader
 ```
 
 ### Структура проекта
@@ -38,7 +38,7 @@ StatsHubLoader/
 ├── src/
 │   ├── StatsHubLoader.Domain/
 │   │   ├── DTO/                        # Объекты для передачи информации между слоями. Например, объекты, получаемые от маркетплейсов. 
-│   │   ├── Entities/                   # Основные сущности проекта, в том числе объекты, щзаписываемые в БД
+│   │   ├── Entities/                   # Основные сущности проекта, в том числе объекты, записываемые в БД
 │   │   │   └── SellerTask.cs           # Сущность для задач продавца
 │   │   └── Interfaces/
 │   │       ├── ICache.cs               # Интерфейс кэширования
