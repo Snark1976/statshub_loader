@@ -1,0 +1,61 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=prod_user
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:-strong_password_123}
+      - RabbitMQ__QueueName=statshub_queue
+      - Redis__ConnectionString=redis:6379
+      - ClickHouse__ConnectionString=Host=clickhouse;Port=8123;Database=default;User=prod_user;Password=${CLICKHOUSE_PASSWORD:-strong_password_456}
+      - ASPNETCORE_ENVIRONMENT=Production
+  
+  rabbitmq:
+    image: rabbitmq:alpine
+    hostname: rabbitmq
+    ports:
+      - "5672" # Порт не публикуется
+    environment:
+      - RABBITMQ_DEFAULT_USER=prod_user
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-strong_password_123}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+  
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379" # Порт не публикуется
+    volumes:
+      - redis-data:/data
+  
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest-alpine
+    ports:
+      - "8123" # Порт не публикуется
+      - "9000" # Порт не публикуется
+    environment:
+      - CLICKHOUSE_USER=prod_user
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-strong_password_456}
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+
+volumes:
+  rabbitmq-data:
+  redis-data:
+  clickhouse-data:
+
+networks:
+  statshub-network:
+    driver: bridge
