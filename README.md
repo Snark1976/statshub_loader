@@ -19,26 +19,13 @@ StatsHubLoader — это приложение для выгрузки данн�
 - Docker и Docker Compose
 - Microsoft.Extensions.Configuration для управления настройками
 
-## Установка и настройка
-
-### Требования
-- Docker и Docker Compose
-- .NET SDK 9.0
-- Git
-
-### Клонирование репозитория
-```bash
-git clone https://github.com/statshub-ru/-statshub_loader.git
-cd statshub_loader
-```
-
 ### Структура проекта
 ```
 StatsHubLoader/
 ├── src/
 │   ├── StatsHubLoader.Domain/
-│   │   ├── DTO/                        # Объекты для передачи информации между слоями. Например, объекты, получаемые от маркетплейсов. 
-│   │   ├── Entities/                   # Основные сущности проекта, в том числе объекты, записываемые в БД
+│   │   ├── DTO/                        # Например, объекты, получаемые от маркетплейсов. 
+│   │   ├── Entities/                   # Основные сущности, в том числе объекты ClickHouse
 │   │   │   └── SellerTask.cs           # Сущность для задач продавца
 │   │   └── Interfaces/
 │   │       ├── ICache.cs               # Интерфейс кэширования
@@ -78,6 +65,19 @@ StatsHubLoader/
 ├── docker-compose.prod.yml             # Переопределения для продакшена
 ├── StatsHubLoader.sln                  # Файл решения
 ├── README.md                           # Документация
+```
+
+## Установка и настройка
+
+### Требования
+- Docker и Docker Compose
+- .NET SDK 9.0
+- Git
+
+### Клонирование репозитория
+```bash
+git clone https://github.com/statshub-ru/-statshub_loader.git
+cd statshub_loader
 ```
 
 ### Конфигурация
