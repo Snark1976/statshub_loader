@@ -126,3 +126,56 @@ cd statshub_loader
 - добавить новый загрузчик в `StatsHubLoader.Application.Collectors`;
 - зарегистрировать новый загрузчик и его новые зависимости в `DI` в `StatsHubLoader.Worker.Ppogram.cs`;
 - использовать новый загрузчик в `StatsHubLoader.Application.StatsCollectorFactory.cs`;
+
+## Запуск тестов
+
+Проект использует `xUnit` для модульного и интеграционного тестирования. Все тесты находятся в проекте `StatsHubLoader.Tests`.
+
+### Предварительные требования
+
+- Установите [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
+- Убедитесь, что Docker установлен и запущен, так как интеграционные тесты используют Testcontainers для запуска контейнеров ClickHouse, RabbitMQ и Redis.
+- Выполните восстановление пакетов NuGet перед запуском тестов (опционально):
+  ```bash
+  dotnet restore
+  ```
+
+### Запуск всех тестов
+
+Для запуска **всех** тестов (модульных и интеграционных) выполните следующую команду из корневой папки проекта:
+
+```bash
+dotnet test
+```
+
+Запуск всех тестов с подробными логами:
+
+```bash
+dotnet test --logger "console;verbosity=detailed"
+```
+
+### Запуск интеграционных тестов
+
+Для запуска только интеграционных тестов, находящихся в пространстве имён `StatsHubLoader.Tests.IntegrationTests`, используйте фильтр:
+
+```bash
+dotnet test --filter "FullyQualifiedName~IntegrationTests" --logger "console;verbosity=detailed"
+```
+
+### Запуск модульных тестов
+
+Для запуска только модульных тестов, находящихся в пространстве имён `StatsHubLoader.Tests.UnitTests`, используйте фильтр:
+
+```bash
+dotnet test --filter "FullyQualifiedName~UnitTests" --logger "console;verbosity=detailed"
+```
+
+### Примечания
+
+- **Требования к Docker**: Интеграционные тесты создают и удаляют Docker-контейнеры для ClickHouse (порт 8123), RabbitMQ (порт 5672) и Redis (порт 6379). Убедитесь, что Docker Desktop (или аналог) работает перед запуском интеграционных тестов.
+- **Лицензия Fluent Assertions**: Тесты используют библиотеку `FluentAssertions`, которая требует коммерческую лицензию для использования в коммерческих целях. Для некоммерческого использования лицензия бесплатна. Подробности на [сайте Xceed](https://xceed.com/products/unit-testing/fluent-assertions/). Если проект коммерческий, свяжитесь с Xceed Sales (sales@xceed.com) для приобретения лицензии.
+- **Подробные логи**: Используйте флаг `--logger "console;verbosity=detailed"` для вывода полной информации о выполнении тестов, включая инициализацию контейнеров и вызовы методов.
+- **Выборочный запуск теста**: Для запуска конкретного теста используйте фильтр `FullyQualifiedName`. Пример:
+  ```bash
+  dotnet test --filter "FullyQualifiedName=StatsHubLoader.Tests.IntegrationTests.WorkerIntegrationTests.ProcessMessageAsync_ReceivesTaskAndSavesToClickHouse" --logger "console;verbosity=detailed"
+  ```

@@ -1,5 +1,4 @@
 using StatsHubLoader.Domain.Entities;
-using StatsHubLoader.Infrastructure;
 using System.Text.Json;
 using StatsHubLoader.Application;
 using StatsHubLoader.Domain.Interfaces;
