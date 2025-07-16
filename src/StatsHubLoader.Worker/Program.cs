@@ -1,13 +1,11 @@
+using ClickHouse.Client.ADO;
 using StatsHubLoader.Application;
 using StatsHubLoader.Application.Subtasks.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure;
 using StatsHubLoader.Infrastructure.Http;
-using StatsHubLoader.Infrastructure.RabbitMQ;
-using StatsHubLoader.Infrastructure.Redis;
-using StackExchange.Redis;
-using ClickHouse.Client.ADO;
-using StatsHubLoader.Infrastructure.ClickHouse;
+using StatsHubLoader.Infrastructure.DataBase;
+using StatsHubLoader.Infrastructure.DistributedCache;
+using StatsHubLoader.Infrastructure.MessagingQueue;
 
 namespace StatsHubLoader.Worker;
 
@@ -32,30 +30,21 @@ public static class Program
                 services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
                 
                 services.AddSingleton<RedisConnectionFactory>();
-                services.AddSingleton<ICache>(sp =>
-                {
-                    RedisConnectionFactory factory = sp.GetRequiredService<RedisConnectionFactory>();
-                    IConnectionMultiplexer connection = factory.GetConnectionAsync().GetAwaiter().GetResult();
-                    return new RedisCache(connection);
-                });
-                services.AddSingleton<IDistributedLockFactory, RedisDistributedLockFactory>();
+                services.AddSingleton<ICache, RedisCache>();
 
-                services.AddSingleton<ClickHouseConfiguration>();
-                services.AddScoped<ClickHouseConnection>(sp => 
-                    new ClickHouseConnection(sp.GetRequiredService<ClickHouseConfiguration>().ConnectionString));
+                services.AddScoped<ClickHouseConnection>(_ => 
+                    new ClickHouseConnection(hostContext.Configuration.GetValue<string>("DataBase:ConnectionString")));
+                services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
                 
                 services.AddSingleton<WorkerConfiguration>();
                 services.AddHostedService<Worker>();
                 
+                services.AddSingleton<IDistributedLockFactory, DistributedLockFactory>();
                 services.AddSingleton<IStatsCollectorFactory, StatsCollectorFactory>();
                 services.AddTransient<IStatsCollector, WbOrdersCollector>();
-                
-                services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
 
-                services.AddHttpClient("MarketplaceApi")
-                    .AddHttpMessageHandler<CustomHttpHandler>();
-                
-                services.AddTransient<CustomHttpHandler>();
+                // Register HTTP-related services
+                services.AddHttpServices();
             })
         ;
 }

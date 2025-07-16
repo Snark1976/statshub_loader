@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Caching.Distributed;
+
 namespace StatsHubLoader.Domain.Interfaces;
 
 /// <summary>
@@ -6,25 +8,39 @@ namespace StatsHubLoader.Domain.Interfaces;
 public interface ICache
 {
     /// <summary>
-    /// Sets a value in the cache with an optional expiration time.
+    /// Sets a value in the cache with specified cache options.
     /// </summary>
     /// <param name="key">The key to set.</param>
     /// <param name="value">The value to set.</param>
-    /// <param name="expiry">The expiration time, if any.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    Task<bool> SetAsync<T>(string key, T value, TimeSpan? expiry = null);
+    /// <param name="options">The cache entry options, if any (e.g., expiration, priority).</param>
+    /// <returns>A task representing the asynchronous operation, returning true if successful.</returns>
+    Task<bool> SetAsync<T>(string key, T value, DistributedCacheEntryOptions? options = null);
 
     /// <summary>
     /// Gets a value from the cache.
     /// </summary>
     /// <param name="key">The key to retrieve.</param>
-    /// <returns>The value associated with the key, or null if not found.</returns>
+    /// <returns>A task representing the asynchronous operation, returning the value associated with the key, or null if not found.</returns>
     Task<T?> GetAsync<T>(string key);
+
+    /// <summary>
+    /// Checks if a key exists in the cache.
+    /// </summary>
+    /// <param name="key">The key to check.</param>
+    /// <returns>A task representing the asynchronous operation, returning true if the key exists.</returns>
+    Task<bool> ExistsAsync(string key);
 
     /// <summary>
     /// Removes a key from the cache.
     /// </summary>
     /// <param name="key">The key to remove.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <returns>A task representing the asynchronous operation, returning true if successful.</returns>
     Task<bool> RemoveAsync(string key);
+
+    /// <summary>
+    /// Removes all keys matching the specified pattern from the cache.
+    /// </summary>
+    /// <param name="pattern">The pattern to match keys (e.g., "wb:orders:*").</param>
+    /// <returns>A task representing the asynchronous operation, returning true if successful.</returns>
+    Task<bool> RemoveByPatternAsync(string pattern);
 }

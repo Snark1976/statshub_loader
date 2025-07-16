@@ -1,6 +1,4 @@
-using StatsHubLoader.Domain.Interfaces;
-
-namespace StatsHubLoader.Application;
+namespace StatsHubLoader.Domain.Interfaces;
 
 public interface IStatsCollectorFactory
 {

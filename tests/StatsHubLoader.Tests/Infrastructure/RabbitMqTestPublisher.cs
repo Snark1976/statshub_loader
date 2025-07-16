@@ -5,7 +5,7 @@ using RabbitMQ.Client;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-/// A test utility for publishing messages to a RabbitMQ queue.
+/// A test utility for publishing messages to a MessagingQueue queue.
 /// </summary>
 public class RabbitMqTestPublisher(string connectionString, string queueName, ILogger<RabbitMqTestPublisher> logger)
 {
@@ -15,7 +15,7 @@ public class RabbitMqTestPublisher(string connectionString, string queueName, IL
     };
 
     /// <summary>
-    /// Publishes a message to the specified RabbitMQ queue asynchronously.
+    /// Publishes a message to the specified MessagingQueue queue asynchronously.
     /// </summary>
     /// <param name="message">The message to publish.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

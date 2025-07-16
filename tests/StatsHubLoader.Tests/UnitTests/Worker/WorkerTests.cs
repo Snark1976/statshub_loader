@@ -48,7 +48,7 @@ public class WorkerTests
         configuration.GetSection("Worker:MaxConcurrentWorkers").Returns(workerSection);
         IConfigurationSection redisSection = Substitute.For<IConfigurationSection>();
         redisSection.Value.Returns("60"); // DefaultProcessingTimeoutSeconds
-        configuration.GetSection("Redis:DefaultProcessingTimeoutSeconds").Returns(redisSection);
+        configuration.GetSection("DistributedCache:DefaultProcessingTimeoutSeconds").Returns(redisSection);
         WorkerConfiguration workerConfiguration = new(configuration);
         return workerConfiguration;
     }

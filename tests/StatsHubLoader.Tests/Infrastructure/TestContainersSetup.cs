@@ -6,17 +6,17 @@ using Testcontainers.Redis;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-/// Provides setup for Testcontainers to initialize ClickHouse, RabbitMQ, and Redis containers for integration tests.
+/// Provides setup for Testcontainers to initialize DataBase, MessagingQueue, and DistributedCache containers for integration tests.
 /// </summary>
 public static class TestContainersSetup
 {
     /// <summary>
-    /// Starts ClickHouse, RabbitMQ, and Redis containers and returns them for use in integration tests.
+    /// Starts DataBase, MessagingQueue, and DistributedCache containers and returns them for use in integration tests.
     /// </summary>
-    /// <returns>A tuple containing the initialized ClickHouse, RabbitMQ, and Redis containers.</returns>
+    /// <returns>A tuple containing the initialized DataBase, MessagingQueue, and DistributedCache containers.</returns>
     public static async Task<(ClickHouseContainer, RabbitMqContainer, RedisContainer)> StartContainersAsync()
     {
-        // Initialize ClickHouse container
+        // Initialize DataBase container
         ClickHouseContainer clickHouseContainer = new ClickHouseBuilder()
             .WithImage("clickhouse/clickhouse-server:latest-alpine")
             .WithPortBinding(8123, true)
@@ -26,7 +26,7 @@ public static class TestContainersSetup
             .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(8123))
             .Build();
 
-        // Initialize RabbitMQ container
+        // Initialize MessagingQueue container
         RabbitMqContainer rabbitMqContainer = new RabbitMqBuilder()
             .WithImage("rabbitmq:alpine")
             .WithPortBinding(5672, true)
@@ -36,7 +36,7 @@ public static class TestContainersSetup
             .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(5672))
             .Build();
 
-        // Initialize Redis container
+        // Initialize DistributedCache container
         RedisContainer redisContainer = new RedisBuilder()
             .WithImage("redis:alpine")
             .WithPortBinding(6379, true)

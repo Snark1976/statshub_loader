@@ -8,7 +8,7 @@ using StatsHubLoader.Tests.Infrastructure;
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
-/// Tests the setup of Testcontainers for ClickHouse, RabbitMQ, and Redis.
+/// Tests the setup of Testcontainers for DataBase, MessagingQueue, and DistributedCache.
 /// </summary>
 public class ContainerSetupTests
 {
@@ -24,9 +24,9 @@ public class ContainerSetupTests
         bool redisRunning = redis.State == TestcontainersStates.Running;
 
         // Assert
-        Assert.True(clickHouseRunning, "ClickHouse container should be running.");
-        Assert.True(rabbitMqRunning, "RabbitMQ container should be running.");
-        Assert.True(redisRunning, "Redis container should be running.");
+        Assert.True(clickHouseRunning, "DataBase container should be running.");
+        Assert.True(rabbitMqRunning, "MessagingQueue container should be running.");
+        Assert.True(redisRunning, "DistributedCache container should be running.");
 
         // Cleanup
         await TestContainersSetup.DisposeContainersAsync((clickHouse, rabbitMq, redis));

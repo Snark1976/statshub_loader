@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.Redis;
+namespace StatsHubLoader.Application;
 
 /// <summary>
 /// Creates distributed lock instances for specific lock keys.
 /// </summary>
-public class RedisDistributedLockFactory(ICache cache, ILogger<DistributedLockViaRedis> logger) : IDistributedLockFactory
+public class DistributedLockFactory(ICache cache, ILogger<DistributedLock> logger) : IDistributedLockFactory
 {
 
     /// <summary>
@@ -19,7 +19,7 @@ public class RedisDistributedLockFactory(ICache cache, ILogger<DistributedLockVi
     public IDistributedLock CreateLock(string lockKey, TimeSpan lockTimeout, TimeSpan extendInterval)
     {
         ArgumentNullException.ThrowIfNull(lockKey);
-        return new DistributedLockViaRedis(
+        return new DistributedLock(
             lockKey, 
             lockTimeout,
             extendInterval,

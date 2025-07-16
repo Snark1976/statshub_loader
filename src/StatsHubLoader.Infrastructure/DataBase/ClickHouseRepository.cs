@@ -1,12 +1,10 @@
 using ClickHouse.Client.ADO;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.ClickHouse;
+namespace StatsHubLoader.Infrastructure.DataBase;
 
 public class ClickHouseRepository<T>(ClickHouseConnection connection) : IRepository<T>
 {
-    private readonly ClickHouseConnection _connection = connection;
-
     public Task AddAsync(T entity, CancellationToken cancellationToken)
     {
         // Заглушка: добавление одной записи

@@ -4,10 +4,10 @@ using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.RabbitMQ;
+namespace StatsHubLoader.Infrastructure.MessagingQueue;
 
 /// <summary>
-/// Consumes messages from a RabbitMQ queue asynchronously.
+/// Consumes messages from a MessagingQueue queue asynchronously.
 /// </summary>
 public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqConsumer> logger) : IMessageConsumer
 {
@@ -19,7 +19,7 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
     private bool _disposed;
 
     /// <summary>
-    /// Starts consuming messages from the configured RabbitMQ queue.
+    /// Starts consuming messages from the configured MessagingQueue queue.
     /// </summary>
     /// <param name="messageHandler">The handler to process incoming messages.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -36,11 +36,11 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
             // Initialize connection and channel
             _connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
             if (_connection == null)
-                throw new InvalidOperationException("Failed to create RabbitMQ connection.");
+                throw new InvalidOperationException("Failed to create MessagingQueue connection.");
 
             _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
             if (_channel == null)
-                throw new InvalidOperationException("Failed to create RabbitMQ channel.");
+                throw new InvalidOperationException("Failed to create MessagingQueue channel.");
 
             await _channel.QueueDeclareAsync(
                 queue: _queueName,
@@ -82,17 +82,17 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
         }
         catch (OperationCanceledException)
         {
-            logger.LogInformation("RabbitMQ consumer stopped due to cancellation for queue: {QueueName}", _queueName);
+            logger.LogInformation("MessagingQueue consumer stopped due to cancellation for queue: {QueueName}", _queueName);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error starting RabbitMQ consumer for queue: {QueueName}", _queueName);
+            logger.LogError(ex, "Error starting MessagingQueue consumer for queue: {QueueName}", _queueName);
             throw;
         }
     }
 
     /// <summary>
-    /// Disposes of RabbitMQ connection and channel resources asynchronously.
+    /// Disposes of MessagingQueue connection and channel resources asynchronously.
     /// </summary>
     /// <returns>A ValueTask representing the asynchronous operation.</returns>
     public async ValueTask DisposeAsync()
@@ -116,11 +116,11 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
                 _connection.Dispose();
             }
 
-            logger.LogInformation("RabbitMQ consumer disposed for queue: {QueueName}", _queueName);
+            logger.LogInformation("MessagingQueue consumer disposed for queue: {QueueName}", _queueName);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error during RabbitMQ consumer disposal for queue: {QueueName}", _queueName);
+            logger.LogError(ex, "Error during MessagingQueue consumer disposal for queue: {QueueName}", _queueName);
         }
         finally
         {
@@ -130,7 +130,7 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
     }
 
     /// <summary>
-    /// Disposes of RabbitMQ connection and channel resources synchronously.
+    /// Disposes of MessagingQueue connection and channel resources synchronously.
     /// </summary>
     public void Dispose()
     {

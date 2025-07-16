@@ -10,8 +10,7 @@ using RabbitMQ.Client;
 using StatsHubLoader.Application;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure.RabbitMQ;
-using StatsHubLoader.Infrastructure.Redis;
+using StatsHubLoader.Infrastructure.MessagingQueue;
 using StatsHubLoader.Tests.Infrastructure;
 using StatsHubLoader.Worker;
 using Testcontainers.ClickHouse;
@@ -19,13 +18,13 @@ using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
 using Xunit;
 using Xunit.Abstractions;
-using RabbitMqConfiguration = StatsHubLoader.Infrastructure.RabbitMQ.RabbitMqConfiguration;
+using RabbitMqConfiguration = StatsHubLoader.Infrastructure.MessagingQueue.RabbitMqConfiguration;
 using SWorker = StatsHubLoader.Worker.Worker;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
-/// Integration tests for the Worker class, verifying interaction with RabbitMQ, ClickHouse, and Redis.
+/// Integration tests for the Worker class, verifying interaction with MessagingQueue, DataBase, and DistributedCache.
 /// </summary>
 public class WorkerIntegrationTests : IAsyncLifetime
 {
@@ -57,10 +56,10 @@ public class WorkerIntegrationTests : IAsyncLifetime
         {
             // Initialize containers using TestContainersSetup
             (_clickHouseContainer, _rabbitMqContainer, _redisContainer) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
-            // Ensure RabbitMQ container is ready
-            _logger.LogInformation("Verifying RabbitMQ container readiness...");
+            // Ensure MessagingQueue container is ready
+            _logger.LogInformation("Verifying MessagingQueue container readiness...");
             string? connectionString = _rabbitMqContainer.GetConnectionString();
-            _logger.LogInformation("RabbitMQ connection string: {ConnectionString}", connectionString);
+            _logger.LogInformation("MessagingQueue connection string: {ConnectionString}", connectionString);
         }
         catch (Exception ex)
         {
@@ -76,7 +75,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
         services.AddSingleton<ILogger<SWorker>>(_ => _workerLogger);
         services.AddSingleton<ILogger<RabbitMqConsumer>>(_ => loggerFactory.CreateLogger<RabbitMqConsumer>());
         services.AddSingleton<ILogger<RabbitMqTestPublisher>>(_ => loggerFactory.CreateLogger<RabbitMqTestPublisher>());
-        services.AddSingleton<ILogger<DistributedLockViaRedis>>(_ => loggerFactory.CreateLogger<DistributedLockViaRedis>());
+        services.AddSingleton<ILogger<DistributedLock>>(_ => loggerFactory.CreateLogger<DistributedLock>());
 
         // Setup IStatsCollectorFactory
         IStatsCollector? collector = Substitute.For<IStatsCollector>();
@@ -117,7 +116,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Configures IConfiguration using a JSON string for RabbitMQ, Redis, and Worker settings.
+    /// Configures IConfiguration using a JSON string for MessagingQueue, DistributedCache, and Worker settings.
     /// </summary>
     private IConfiguration ConfigureMockConfiguration()
     {
@@ -134,10 +133,10 @@ public class WorkerIntegrationTests : IAsyncLifetime
                                       "MaxConcurrentWorkers": "2",
                                       "DefaultProcessingTimeoutSeconds": "60"
                                   },
-                                  "Redis": {
+                                  "DistributedCache": {
                                       "DefaultProcessingTimeoutSeconds": "60"
                                   },
-                                  "RabbitMQ": {
+                                  "MessagingQueue": {
                                       "Host": "{{host}}",
                                       "Port": "{{port}}",
                                       "UserName": "{{userName}}",
@@ -160,11 +159,11 @@ public class WorkerIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Sets up the RabbitMQ queue for testing.
+    /// Sets up the MessagingQueue queue for testing.
     /// </summary>
     private async Task SetupRabbitMqQueue(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Setting up RabbitMQ queue...");
+        _logger.LogInformation("Setting up MessagingQueue queue...");
         await using IConnection connection = await new ConnectionFactory
         {
             Uri = new Uri(_rabbitMqContainer.GetConnectionString())
@@ -178,7 +177,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
             arguments: null,
             cancellationToken: cancellationToken
         );
-        _logger.LogInformation("RabbitMQ queue 'test-queue' created successfully.");
+        _logger.LogInformation("MessagingQueue queue 'test-queue' created successfully.");
     }
 
     [Fact]
@@ -205,7 +204,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
         bool collectAsyncCalled = false;
         _repository.AddRangeAsync(Arg.Do<IEnumerable<WbOrder>>(orders =>
         {
-            var orderList = orders.ToList();
+            List<WbOrder> orderList = orders.ToList();
             _logger.LogInformation("AddRangeAsync called with {OrderCount} orders: Srid={Srid}, SellerId={SellerId}, TotalPrice={TotalPrice}",
                 orderList.Count, orderList.FirstOrDefault()?.Srid, orderList.FirstOrDefault()?.SellerId, orderList.FirstOrDefault()?.TotalPrice);
             savedOrders.AddRange(orderList);
@@ -250,7 +249,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }, cts.Token);
 
         // Publish message
-        _logger.LogInformation("Publishing message to RabbitMQ...");
+        _logger.LogInformation("Publishing message to MessagingQueue...");
         await _publisher.PublishAsync(message, cts.Token);
 
         // Wait to allow message processing
@@ -387,9 +386,9 @@ public class WorkerIntegrationTests : IAsyncLifetime
     /// </summary>
     public async Task InitializeAsync()
     {
-        _logger.LogInformation("Setting up RabbitMQ queue...");
+        _logger.LogInformation("Setting up MessagingQueue queue...");
         await SetupRabbitMqQueue();
-        _logger.LogInformation("RabbitMQ queue setup completed.");
+        _logger.LogInformation("MessagingQueue queue setup completed.");
     }
 
     /// <summary>

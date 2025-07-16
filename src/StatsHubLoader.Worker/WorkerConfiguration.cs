@@ -25,5 +25,5 @@ public class WorkerConfiguration
     /// <summary>
     /// Gets the default processing timeout in seconds.
     /// </summary>
-    public int DefaultProcessingTimeoutSeconds => _configuration.GetSection("Redis:DefaultProcessingTimeoutSeconds").Get<int>();
+    public int DefaultProcessingTimeoutSeconds => _configuration.GetSection("DistributedCache:DefaultProcessingTimeoutSeconds").Get<int>();
 }

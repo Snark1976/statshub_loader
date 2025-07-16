@@ -1,22 +1,24 @@
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.Redis;
+namespace StatsHubLoader.Application;
 
 /// <summary>
-/// Implements a distributed lock using Redis for a specific lock key.
+/// Implements a distributed lock using DistributedCache for a specific lock key.
 /// </summary>
-public class DistributedLockViaRedis(
+public class DistributedLock(
     string lockKey, 
     TimeSpan lockTimeout,
     TimeSpan extendInterval,
     ICache cache, 
-    ILogger<DistributedLockViaRedis> logger
+    ILogger<DistributedLock> logger
     ) : IDistributedLock
 {
     private readonly string _lockValue = Guid.NewGuid().ToString();
     private readonly CancellationTokenSource _cts = new();
     private bool _disposed;
+    private readonly DistributedCacheEntryOptions _cacheTimeOut = new() { AbsoluteExpirationRelativeToNow = lockTimeout };
 
     /// <summary>
     /// Attempts to acquire the lock.
@@ -24,9 +26,9 @@ public class DistributedLockViaRedis(
     /// <returns>True if the lock was acquired, false otherwise.</returns>
     public async Task<bool> AcquireAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLockViaRedis));
+        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
 
-        bool acquired = await cache.SetAsync(lockKey, _lockValue, lockTimeout);
+        bool acquired = await cache.SetAsync(lockKey, _lockValue, _cacheTimeOut);
         if (acquired)
         {
             logger.LogInformation("Lock acquired for key: {LockKey}", lockKey);
@@ -45,7 +47,7 @@ public class DistributedLockViaRedis(
     /// <returns>True if the lock is held, false otherwise.</returns>
     public async Task<bool> IsLockHeldAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLockViaRedis));
+        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
 
         string? currentValue = await cache.GetAsync<string>(lockKey);
         return currentValue == _lockValue;
@@ -57,7 +59,7 @@ public class DistributedLockViaRedis(
     /// <returns>A task representing the asynchronous operation.</returns>
     public async Task ExtendLockAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLockViaRedis));
+        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
 
         try
         {
@@ -66,7 +68,7 @@ public class DistributedLockViaRedis(
                 await Task.Delay(extendInterval, _cts.Token);
                 if (await IsLockHeldAsync())
                 {
-                    bool extended = await cache.SetAsync(lockKey, _lockValue, lockTimeout);
+                    bool extended = await cache.SetAsync(lockKey, _lockValue, _cacheTimeOut);
                     if (extended)
                     {
                         logger.LogInformation("Lock extended for key: {LockKey}", lockKey);
@@ -100,7 +102,7 @@ public class DistributedLockViaRedis(
     /// <returns>A task representing the asynchronous operation.</returns>
     public async Task StopExtendingLockAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLockViaRedis));
+        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
 
         try
         {

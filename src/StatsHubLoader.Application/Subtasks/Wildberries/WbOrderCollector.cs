@@ -32,8 +32,8 @@ public class WbOrdersCollector(IRepository<WbOrder> repository, HttpClient httpC
 
     public async Task SaveToDatabaseAsync(CancellationToken cancellationToken)
     {
-        logger.LogInformation("Saving orders to ClickHouse...");
-        // Заглушка: сохранение в ClickHouse
+        logger.LogInformation("Saving orders to DataBase...");
+        // Заглушка: сохранение в DataBase
         await Task.CompletedTask;
     }
 }
