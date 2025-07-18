@@ -69,7 +69,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
 
         // Initialize services
         _logger.LogInformation("Initializing services...");
-        ServiceCollection services = new ServiceCollection();
+        ServiceCollection services = new();
         IConfiguration configuration = ConfigureMockConfiguration();
         services.AddSingleton<WorkerConfiguration>(_ => new WorkerConfiguration(configuration));
         services.AddSingleton<ILogger<SWorker>>(_ => _workerLogger);
@@ -186,7 +186,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
     {
         _logger.LogInformation("Starting test ProcessMessageAsync_ReceivesTaskAndSavesToClickHouse...");
         // Arrange
-        SellerTask task = new SellerTask(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
+        SellerTask task = new(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
         string message = JsonSerializer.Serialize(task);
 
         // Setup distributed lock
@@ -200,7 +200,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
             .Returns(distributedLock);
         _logger.LogInformation("Distributed lock configured for lock key: lock:{Marketplace}:{SellerId}", task.Marketplace, task.SellerId);
 
-        List<WbOrder> savedOrders = new List<WbOrder>();
+        List<WbOrder> savedOrders = new();
         bool collectAsyncCalled = false;
         _repository.AddRangeAsync(Arg.Do<IEnumerable<WbOrder>>(orders =>
         {
@@ -211,7 +211,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
         IStatsCollector? collector = Substitute.For<IStatsCollector>();
-        WbOrder order = new WbOrder
+        WbOrder order = new()
         {
             Srid = "order1",
             SellerId = task.SellerId.ToString(),
@@ -242,7 +242,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
         _logger.LogInformation("StatsCollectorFactory configured for Marketplace: {Marketplace}, TaskType: {TaskType}", task.Marketplace, task.TaskType);
 
         // Start consuming messages
-        using CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(15));
         Task consumeTask = _messageConsumer.StartConsumingAsync(async msg =>
         {
             await InvokeProcessMessageAsync(msg);
@@ -286,7 +286,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
     {
         _logger.LogInformation("Starting test ProcessMessageAsync_CollectorThrowsException_LogsErrorAndReThrows...");
         // Arrange
-        SellerTask task = new SellerTask(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
+        SellerTask task = new(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
         string message = JsonSerializer.Serialize(task);
         IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
         IStatsCollector? collector = Substitute.For<IStatsCollector>();

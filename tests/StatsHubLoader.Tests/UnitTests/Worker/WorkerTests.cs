@@ -5,7 +5,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using StatsHubLoader.Application;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Worker;

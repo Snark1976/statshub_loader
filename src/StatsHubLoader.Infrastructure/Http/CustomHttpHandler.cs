@@ -45,7 +45,7 @@ public sealed class CustomHttpHandler(
             bool isSuccess = request.GetSuccessStatusCodes(configuration).Contains((int)response.StatusCode);
             logger.LogDebug("HTTP {Method} {Uri} returned {StatusCode} in {DurationMs}ms",
                 request.Method, request.RequestUri, response.StatusCode, stopwatch.ElapsedMilliseconds);
-            metrics.RecordRequest(request, (int)response.StatusCode, isSuccess, stopwatch.ElapsedMilliseconds);
+            metrics.RecordRequest(request.GetRequestKey(), (int)response.StatusCode, isSuccess, stopwatch.ElapsedMilliseconds);
             if (isSuccess && cacheKey is not null)
                 await CacheResponseAsync(response, cacheKey, request.GetCacheTtl(configuration), cancellationToken);
             return response;
@@ -62,7 +62,7 @@ public sealed class CustomHttpHandler(
                 ? e.StatusCode ?? HttpStatusCode.InternalServerError
                 : HttpStatusCode.InternalServerError;
             logger.LogWarning(ex, "Request {RequestKey} failed: {Message}", request.GetRequestKey(), ex.Message);
-            metrics.RecordRequest(request, (int)statusCode, false, stopwatch.ElapsedMilliseconds);
+            metrics.RecordRequest(request.GetRequestKey(), (int)statusCode, false, stopwatch.ElapsedMilliseconds);
             throw;
         }
     }
