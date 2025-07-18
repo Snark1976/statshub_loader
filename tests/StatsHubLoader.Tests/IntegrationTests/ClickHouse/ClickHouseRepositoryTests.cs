@@ -2,22 +2,33 @@ using ClickHouse.Client.ADO;
 using StatsHubLoader.Infrastructure.DataBase;
 using System.Data;
 using Xunit;
+using StatsHubLoader.Tests.Infrastructure;
+using Testcontainers.ClickHouse;
 
-namespace StatsHubLoader.Tests.Infrastructure
+namespace StatsHubLoader.Tests.IntegrationTests
 {
     public class ClickHouseRepositoryIntegrationTests : IDisposable
     {
         private readonly ClickHouseConnection _connection;
         private readonly ClickHouseRepository<TestEntity> _repository;
-        private const string ConnectionString = "Host=localhost;Port=18123;Database=default;User=default;Password=changeme";
+        private readonly ClickHouseContainer _clickHouseContainer;
 
         public ClickHouseRepositoryIntegrationTests()
         {
-            _connection = new ClickHouseConnection(ConnectionString);
+            try
+            {
+                (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Failed to initialize test containers.", ex);
+            }
+            
+            string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
+            _connection = new ClickHouseConnection(connectionString);
             _connection.Open();
             _repository = new ClickHouseRepository<TestEntity>(_connection);
 
-            // Создаем тестовую таблицу
             CreateTestTable();
         }
 
@@ -50,6 +61,7 @@ namespace StatsHubLoader.Tests.Infrastructure
                 ORDER BY Id";
             cmd.ExecuteNonQuery();
         }
+
 
         private void DropTestTable()
         {
