@@ -22,8 +22,9 @@ public static class TestContainersSetup
             .WithPortBinding(8123, true)
             .WithPortBinding(9000, true)
             .WithEnvironment("CLICKHOUSE_USER", "default")
-            .WithEnvironment("CLICKHOUSE_PASSWORD", "")
+            .WithEnvironment("CLICKHOUSE_PASSWORD", "default")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(8123))
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(9000))
             .Build();
 
         // Initialize MessagingQueue container

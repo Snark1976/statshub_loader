@@ -2,24 +2,70 @@ using ClickHouse.Client.ADO;
 using StatsHubLoader.Infrastructure.DataBase;
 using System.Data;
 using Xunit;
+using StatsHubLoader.Tests.Infrastructure;
+using Testcontainers.ClickHouse;
 
-namespace StatsHubLoader.Tests.Infrastructure
+namespace StatsHubLoader.Tests.IntegrationTests
 {
     public class ClickHouseRepositoryIntegrationTests : IDisposable
     {
         private readonly ClickHouseConnection _connection;
         private readonly ClickHouseRepository<TestEntity> _repository;
-        private const string ConnectionString = "Host=localhost;Port=18123;Database=default;User=default;Password=changeme";
+        private readonly ClickHouseContainer _clickHouseContainer;
 
         public ClickHouseRepositoryIntegrationTests()
         {
-            _connection = new ClickHouseConnection(ConnectionString);
-            _connection.Open();
-            _repository = new ClickHouseRepository<TestEntity>(_connection);
+            (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
 
-            // Создаем тестовую таблицу
+            WaitUntilClickHouseIsReady(_clickHouseContainer).GetAwaiter().GetResult();
+
+            string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
+            _connection = new ClickHouseConnection(connectionString);
+
+            for (int i = 0; i < 5; i++)
+            {
+                try
+                {
+                    _connection.Open();
+                    break;
+                }
+                catch (HttpRequestException) when (i < 4)
+                {
+                    Thread.Sleep(1000);
+                }
+            }
+
+            _repository = new ClickHouseRepository<TestEntity>(_connection);
             CreateTestTable();
         }
+
+
+
+        private static async Task WaitUntilClickHouseIsReady(ClickHouseContainer container, int retries = 10, int delayMs = 1000)
+        {
+            var httpClient = new HttpClient();
+            var port = container.GetMappedPublicPort(8123);
+            var url = $"http://{container.Hostname}:{port}/ping";
+
+            for (int i = 0; i < retries; i++)
+            {
+                try
+                {
+                    var response = await httpClient.GetAsync(url);
+                    if (response.IsSuccessStatusCode)
+                        return;
+                }
+                catch
+                {
+                    // ignore
+                }
+
+                await Task.Delay(delayMs);
+            }
+
+            throw new Exception("ClickHouse did not become ready in time.");
+        }
+
 
         public void Dispose()
         {
@@ -50,6 +96,8 @@ namespace StatsHubLoader.Tests.Infrastructure
                 ORDER BY Id";
             cmd.ExecuteNonQuery();
         }
+
+
 
         private void DropTestTable()
         {
