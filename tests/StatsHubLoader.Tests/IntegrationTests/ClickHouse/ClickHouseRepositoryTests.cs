@@ -15,20 +15,26 @@ namespace StatsHubLoader.Tests.IntegrationTests
 
         public ClickHouseRepositoryIntegrationTests()
         {
-            try
-            {
-                (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Failed to initialize test containers.", ex);
-            }
-            
+            (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
             string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
             _connection = new ClickHouseConnection(connectionString);
-            _connection.Open();
+            for (int i = 0; i < 5; i++)
+            {
+                try
+                {
+                    _connection.Open();
+                    break;
+                }
+                catch (HttpRequestException ex) when (i < 4)
+                {
+                    Task.Delay(1000);
+                }
+            }
+
             _repository = new ClickHouseRepository<TestEntity>(_connection);
 
+
+            // Создаем тестовую таблицу
             CreateTestTable();
         }
 
@@ -61,6 +67,7 @@ namespace StatsHubLoader.Tests.IntegrationTests
                 ORDER BY Id";
             cmd.ExecuteNonQuery();
         }
+
 
 
         private void DropTestTable()
