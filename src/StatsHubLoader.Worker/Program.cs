@@ -33,7 +33,7 @@ public static class Program
                 services.AddSingleton<ICache, RedisCache>();
 
                 services.AddScoped<ClickHouseConnection>(_ => 
-                    new ClickHouseConnection(hostContext.Configuration.GetValue<string>("DataBase:ConnectionString")));
+                    new ClickHouseConnection(hostContext.Configuration.GetValue<string>("ClickHouse:ConnectionString")));
                 services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
                 
                 services.AddSingleton<WorkerConfiguration>();
