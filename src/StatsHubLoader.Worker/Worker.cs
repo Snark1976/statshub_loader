@@ -1,6 +1,5 @@
 using StatsHubLoader.Domain.Entities;
 using System.Text.Json;
-using StatsHubLoader.Application;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Worker;
