@@ -27,10 +27,11 @@ public sealed class CustomHttpHandler(
     /// <returns>A task representing the asynchronous operation, returning the HTTP response.</returns>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Stopwatch stopwatch = new();
         try
         {
-            (string? cacheKey, HttpResponseMessage? cachedResponse) = await TryGetFromCacheAsync(request);
+            (string? cacheKey, HttpResponseMessage? cachedResponse) = await TryGetFromCacheAsync(request,  cancellationToken);
             if (cachedResponse != null)
             {
                 // No metrics for cache hits as per requirements
@@ -71,8 +72,10 @@ public sealed class CustomHttpHandler(
     /// Attempts to retrieve a response from the cache if a cache key is provided.
     /// </summary>
     /// <param name="request">The HTTP request message.</param>
+    /// <param name="cancellationToken"></param>
     /// <returns>A tuple containing the cache key and the cached response, if any.</returns>
-    private async Task<(string? CacheKey, HttpResponseMessage? Response)> TryGetFromCacheAsync(HttpRequestMessage request)
+    private async Task<(string? CacheKey, HttpResponseMessage? Response)> TryGetFromCacheAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
     {
         string? cacheKey = request.GetCacheKey();
         if (cacheKey == null)
@@ -82,7 +85,8 @@ public sealed class CustomHttpHandler(
         }
         try
         {
-            byte[]? cachedData = await cache.GetAsync<byte[]>(cacheKey);
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[]? cachedData = await cache.GetAsync<byte[]>(cacheKey, cancellationToken);
             if (cachedData == null)
             {
                 logger.LogDebug("Cache miss for key {CacheKey}", cacheKey);
@@ -107,6 +111,7 @@ public sealed class CustomHttpHandler(
         TokenBucketRateLimiter rateLimiter = request.GetRateLimiter();
         string requestKey = request.GetRequestKey();
         int retryCount = 0;
+        cancellationToken.ThrowIfCancellationRequested();
         RateLimitLease lease = await rateLimiter.AcquireAsync(1, cancellationToken);
         try
         {
@@ -116,6 +121,7 @@ public sealed class CustomHttpHandler(
                 {
                     logger.LogDebug("Rate limit exceeded for {RequestKey}, retrying after {RetryAfterMs}ms, attempt {RetryCount}/{MaxRetries}",
                         requestKey, retryAfter.TotalMilliseconds, retryCount + 1, configuration.MaxRetryAttemptsForLimiter);
+                    cancellationToken.ThrowIfCancellationRequested();
                     await Task.Delay((int)retryAfter.TotalMilliseconds, cancellationToken);
                     lease.Dispose();
                     lease = await rateLimiter.AcquireAsync(1, cancellationToken);
@@ -146,6 +152,7 @@ public sealed class CustomHttpHandler(
         try
         {
             DistributedCacheEntryOptions cacheOptions = new() { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(cacheTtlSeconds) };
+            cancellationToken.ThrowIfCancellationRequested();
             byte[]? responseBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
             if (responseBytes == null)
                 throw new InvalidOperationException("Response content is null");
@@ -157,7 +164,8 @@ public sealed class CustomHttpHandler(
                 ContentHeaders = response.Content.Headers.ToDictionary(h => h.Key, h => h.Value.ToArray())
             };
             byte[] serializedResponse = JsonSerializer.SerializeToUtf8Bytes(cachedResponse);
-            await cache.SetAsync(cacheKey, serializedResponse, cacheOptions);
+            cancellationToken.ThrowIfCancellationRequested();
+            await cache.SetAsync(cacheKey, serializedResponse, cacheOptions, cancellationToken);
             logger.LogInformation("Cached response for key {CacheKey} with expiry {Expiry}",
                 cacheKey, cacheOptions.AbsoluteExpirationRelativeToNow?.ToString() ?? "none");
         }

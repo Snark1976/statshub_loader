@@ -12,7 +12,8 @@ namespace StatsHubLoader.Infrastructure.Http;
 /// Factory for configuring resilience pipelines for HTTP requests.
 /// </summary>
 [SuppressMessage("ReSharper", "ConditionalAccessQualifierIsNonNullableAccordingToAPIContract")]
-public class ResiliencePipelineFactory(
+public class 
+    ResiliencePipelineFactory(
     CustomHttpHandlerConfiguration config,
     ILogger<ResiliencePipelineFactory> logger)
 {

@@ -44,7 +44,7 @@ public class MetricCounterAdapter(Counter<long> counter) : IMetricCounter
 /// <summary>
 /// Manages HTTP metrics for tracking request duration and total requests.
 /// </summary>
-public sealed class HttpMetrics(IMetricHistogram requestDuration, IMetricCounter requestsTotal)
+public class HttpMetrics(IMetricHistogram requestDuration, IMetricCounter requestsTotal)
 {
     public HttpMetrics() : this(
         new MetricHistogramAdapter(
