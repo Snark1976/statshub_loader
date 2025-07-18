@@ -16,8 +16,12 @@ namespace StatsHubLoader.Tests.IntegrationTests
         public ClickHouseRepositoryIntegrationTests()
         {
             (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
+
+            WaitUntilClickHouseIsReady(_clickHouseContainer).GetAwaiter().GetResult();
+
             string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
             _connection = new ClickHouseConnection(connectionString);
+
             for (int i = 0; i < 5; i++)
             {
                 try
@@ -25,18 +29,43 @@ namespace StatsHubLoader.Tests.IntegrationTests
                     _connection.Open();
                     break;
                 }
-                catch (HttpRequestException ex) when (i < 4)
+                catch (HttpRequestException) when (i < 4)
                 {
-                    Task.Delay(1000);
+                    Thread.Sleep(1000);
                 }
             }
 
             _repository = new ClickHouseRepository<TestEntity>(_connection);
-
-
-            // Создаем тестовую таблицу
             CreateTestTable();
         }
+
+
+
+        private static async Task WaitUntilClickHouseIsReady(ClickHouseContainer container, int retries = 10, int delayMs = 1000)
+        {
+            var httpClient = new HttpClient();
+            var port = container.GetMappedPublicPort(8123);
+            var url = $"http://{container.Hostname}:{port}/ping";
+
+            for (int i = 0; i < retries; i++)
+            {
+                try
+                {
+                    var response = await httpClient.GetAsync(url);
+                    if (response.IsSuccessStatusCode)
+                        return;
+                }
+                catch
+                {
+                    // ignore
+                }
+
+                await Task.Delay(delayMs);
+            }
+
+            throw new Exception("ClickHouse did not become ready in time.");
+        }
+
 
         public void Dispose()
         {
