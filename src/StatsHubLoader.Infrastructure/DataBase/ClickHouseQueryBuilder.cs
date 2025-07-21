@@ -13,19 +13,32 @@ namespace StatsHubLoader.Infrastructure.DataBase
     /// <example>
     /// Пример использования:
     /// <code>
-    /// var queryBuilder = new ClickHouseQueryBuilder()
+    /// var updateQuery = new ClickHouseQueryBuilder()
     ///     .Table("users")
-    ///     .Update(new Dictionary;string, object;
+    ///     .Update(new Dictionary&lt;string, object&gt;
     ///     {
     ///         ["name"] = "John Doe",
     ///         ["age"] = 30,
     ///         ["last_login"] = DateTime.Now
     ///     })
-    ///     .Where("id = {0}", 123);
-    ///
-    /// string updateQuery = queryBuilder.Build();
+    ///     .Where("id = {0}", 123)
+    ///     .Build();
     /// // Результат: ALTER TABLE `users` UPDATE `name` = 'John Doe', `age` = 30, 
     /// // `last_login` = '2023-11-15 14:30:00' WHERE id = 123
+    /// 
+    /// var deleteQuery = new ClickHouseQueryBuilder()
+    ///     .Table("users")
+    ///     .Delete()
+    ///     .Where("id = {0}", 123)
+    ///     .Build();
+    /// // Результат: ALTER TABLE `users` DELETE WHERE id = 123
+    /// 
+    /// var selectQuery = new ClickHouseQueryBuilder()
+    ///     .Select("id, name, age")
+    ///     .From("users")
+    ///     .Where("age > {0}", 18)
+    ///     .Build();
+    /// // Результат: SELECT id, name, age FROM `users` WHERE age > 18
     /// </code>
     /// </example>
     /// </summary>
@@ -94,6 +107,11 @@ namespace StatsHubLoader.Infrastructure.DataBase
             return this;
         }
 
+
+        /// <summary>
+        /// Устанавливает тип запроса DELETE
+        /// </summary>
+        /// <returns>Текущий экземпляр построителя запросов</returns>
         public IQueryBuilder Delete()
         {
             _queryType = QueryType.Delete;
@@ -102,7 +120,12 @@ namespace StatsHubLoader.Infrastructure.DataBase
             return this;
         }
 
-
+        
+        /// <summary>
+        /// Устанавливает тип запроса SELECT и колонки для выборки
+        /// </summary>
+        /// <param name="columns">Список колонок через запятую</param>
+        /// <returns>Текущий экземпляр построителя запросов</returns>
         public IQueryBuilder Select(string columns)
         {
             if (string.IsNullOrWhiteSpace(columns))
