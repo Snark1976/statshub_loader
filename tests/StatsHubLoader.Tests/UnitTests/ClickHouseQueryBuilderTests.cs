@@ -109,5 +109,195 @@ namespace StatsHubLoader.Tests.UnitTests
             // Assert
             Assert.Equal("ALTER TABLE `Users` UPDATE `Status` = 'Active' WHERE Age >= 18 AND Age <= 65 AND Name != 'Admin'", sql);
         }
+
+        [Fact]
+        public void Build_SimpleDelete_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Table("Products")
+                .Delete()
+                .Where("Id = {0}", 1);
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("ALTER TABLE `Products` DELETE WHERE Id = 1", sql);
+        }
+
+        [Fact]
+        public void Build_DeleteWithMultipleConditions_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Table("Users")
+                .Delete()
+                .Where("LastLogin < {0}", DateTime.Parse("2023-01-01"))
+                .Where("IsActive = {0}", false);
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("ALTER TABLE `Users` DELETE WHERE LastLogin < '2023-01-01 00:00:00' AND IsActive = 0", sql);
+        }
+
+        [Fact]
+        public void Build_DeleteWithoutWhere_ThrowsException()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Table("Logs")
+                .Delete();
+
+            // Act & Assert
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
+            Assert.Contains("WHERE", ex.Message);
+        }
+
+        [Fact]
+        public void Build_DeleteWithSpecialCharactersInTableName_EscapesProperly()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Table("User-Logs")
+                .Delete()
+                .Where("Id = {0}", 100);
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("ALTER TABLE `User-Logs` DELETE WHERE Id = 100", sql);
+        }
+
+        [Fact]
+        public void Build_DeleteWithComplexWhere_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Table("Orders")
+                .Delete()
+                .Where("(Status = {0} OR Status = {1})", "Completed", "Cancelled")
+                .Where("CreatedAt < {0}", DateTime.Parse("2022-01-01"));
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("ALTER TABLE `Orders` DELETE WHERE (Status = 'Completed' OR Status = 'Cancelled') AND CreatedAt < '2022-01-01 00:00:00'", sql);
+        }
+
+        [Fact]
+        public void Build_SimpleSelect_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("Id, Name, Price")
+                .From("Products");
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("SELECT `Id`, `Name`, `Price` FROM `Products`", sql);
+        }
+
+        [Fact]
+        public void Build_SelectWithWhere_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("*")
+                .From("Users")
+                .Where("Age > {0}", 18);
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("SELECT * FROM `Users` WHERE Age > 18", sql);
+        }
+
+        [Fact]
+        public void Build_SelectWithMultipleWhere_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("Id, Name")
+                .From("Orders")
+                .Where("Status = {0}", "Completed")
+                .Where("CreatedAt > {0}", DateTime.Parse("2023-01-01"));
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("SELECT `Id`, `Name` FROM `Orders` WHERE Status = 'Completed' AND CreatedAt > '2023-01-01 00:00:00'", sql);
+        }
+
+        [Fact]
+        public void Build_SelectWithSpecialCharacters_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("Id, `Full Name`, `Order-Total`")
+                .From("User-Orders")
+                .Where("`Order-Date` > {0}", DateTime.Parse("2023-01-01"));
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("SELECT `Id`, `Full Name`, `Order-Total` FROM `User-Orders` WHERE `Order-Date` > '2023-01-01 00:00:00'", sql);
+        }
+
+        [Fact]
+        public void Build_SelectWithoutFrom_ThrowsException()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("Id, Name");
+
+            // Act & Assert
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
+            Assert.Contains("Table name must be specified", ex.Message);
+        }
+
+        [Fact]
+        public void Build_SelectWithoutColumns_ThrowsException()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder();
+
+            // Act & Assert
+            var ex1 = Assert.Throws<ArgumentException>(() => builder.Select(""));
+            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex1.Message);
+
+            var ex2 = Assert.Throws<ArgumentException>(() => builder.Select("   "));
+            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex2.Message);
+
+            var ex3 = Assert.Throws<ArgumentException>(() => builder.Select(",,,"));
+            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex3.Message);
+        }
+
+        [Fact]
+        public void Build_SelectWithComplexExpressions_GeneratesCorrectSql()
+        {
+            // Arrange
+            var builder = new ClickHouseQueryBuilder()
+                .Select("COUNT(*) as Total, Category")
+                .From("Products")
+                .Where("Price > {0}", 100)
+                .Where("Stock > 0")
+                .Where("(IsActive = {0} OR Discount > {1})", true, 0.1m);
+
+            // Act
+            var sql = builder.Build();
+
+            // Assert
+            Assert.Equal("SELECT `COUNT(*) as Total`, `Category` FROM `Products` WHERE Price > 100 AND Stock > 0 AND (IsActive = 1 OR Discount > 0.1)", sql);
+        }
     }
 }

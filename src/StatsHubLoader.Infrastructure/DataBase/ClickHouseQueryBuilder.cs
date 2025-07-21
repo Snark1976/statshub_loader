@@ -36,13 +36,25 @@ namespace StatsHubLoader.Infrastructure.DataBase
         private readonly List<string> _whereClauses;
         private readonly Dictionary<string, object> _parameters;
         private int _paramCounter;
+        private QueryType _queryType;
+        private readonly List<string> _selectColumns;
+
+        private enum QueryType
+        {
+            None,
+            Update,
+            Delete,
+            Select
+        }
 
         public ClickHouseQueryBuilder()
         {
             _setClauses = new List<string>();
             _whereClauses = new List<string>();
             _parameters = new Dictionary<string, object>();
+            _selectColumns = new List<string>();
             _paramCounter = 0;
+            _queryType = QueryType.None;
         }
 
         public IQueryBuilder Table(string tableName)
@@ -52,6 +64,11 @@ namespace StatsHubLoader.Infrastructure.DataBase
 
             _tableName = tableName;
             return this;
+        }
+
+        public IQueryBuilder From(string tableName)
+        {
+            return Table(tableName);
         }
 
         /// <summary>
@@ -64,6 +81,9 @@ namespace StatsHubLoader.Infrastructure.DataBase
             if (values == null || values.Count == 0)
                 throw new ArgumentException("Values dictionary cannot be empty.", nameof(values));
 
+            _queryType = QueryType.Update;
+            _selectColumns.Clear();
+
             foreach (var kvp in values)
             {
                 var paramName = $"p{_paramCounter++}";
@@ -74,6 +94,42 @@ namespace StatsHubLoader.Infrastructure.DataBase
             return this;
         }
 
+        public IQueryBuilder Delete()
+        {
+            _queryType = QueryType.Delete;
+            _setClauses.Clear();
+            _selectColumns.Clear();
+            return this;
+        }
+
+
+        public IQueryBuilder Select(string columns)
+        {
+            if (string.IsNullOrWhiteSpace(columns))
+                throw new ArgumentException("Columns cannot be empty.", nameof(columns));
+
+            _queryType = QueryType.Select;
+            _setClauses.Clear();
+            _selectColumns.Clear();
+
+            if (columns.Trim() == "*")
+            {
+                _selectColumns.Add("*");
+            }
+            else
+            {
+                var columnList = columns.Split(',')
+                    .Select(c => c.Trim())
+                    .Where(c => !string.IsNullOrEmpty(c));
+
+                if (!columnList.Any())
+                    throw new ArgumentException("Columns cannot be empty.", nameof(columns));
+
+                _selectColumns.AddRange(columnList);
+            }
+
+            return this;
+        }
         /// <summary>
         /// Добавляет условие WHERE
         /// </summary>
@@ -102,14 +158,39 @@ namespace StatsHubLoader.Infrastructure.DataBase
         /// <returns>Строка SQL-запроса</returns>
         public string Build()
         {
-            if (string.IsNullOrWhiteSpace(_tableName))
+            if (string.IsNullOrWhiteSpace(_tableName) && _queryType != QueryType.None)
                 throw new InvalidOperationException("Table name must be specified.");
-            if (!_setClauses.Any())
-                throw new InvalidOperationException("No fields to update specified.");
 
             var sqlBuilder = new StringBuilder();
-            sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName)} UPDATE ");
-            sqlBuilder.Append(string.Join(", ", _setClauses));
+
+            switch (_queryType)
+            {
+                case QueryType.Update:
+                    if (!_setClauses.Any())
+                        throw new InvalidOperationException("No fields to update specified.");
+                    if (_whereClauses.Count == 0)
+                        throw new InvalidOperationException("DELETE statement must have WHERE clause.");
+                    sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName)} UPDATE ");
+                    sqlBuilder.Append(string.Join(", ", _setClauses));
+                    break;
+
+                case QueryType.Delete:
+                    if (_whereClauses.Count == 0)
+                        throw new InvalidOperationException("DELETE statement must have WHERE clause.");
+                    sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName)} DELETE");
+                    break;
+                case QueryType.Select:
+                    if (!_selectColumns.Any())
+                        throw new InvalidOperationException("No columns to select specified.");
+
+                    sqlBuilder.Append("SELECT ");
+                    sqlBuilder.Append(string.Join(", ", _selectColumns.Select(EscapeIdentifier)));
+                    sqlBuilder.Append($" FROM {EscapeIdentifier(_tableName)}");
+                    break;
+
+                default:
+                    throw new InvalidOperationException("Query type must be specified (Update, Delete or Select).");
+            }
 
             if (_whereClauses.Any())
             {
@@ -165,6 +246,13 @@ namespace StatsHubLoader.Infrastructure.DataBase
         /// <returns>Экранированный идентификатор</returns>
         private string EscapeIdentifier(string identifier)
         {
+            // Не экранируем звёздочку
+            if (identifier == "*") return identifier;
+
+            // Экранируем только если идентификатор не заключён уже в кавычки
+            if (identifier.StartsWith("`") && identifier.EndsWith("`"))
+                return identifier;
+
             return $"`{identifier.Replace("`", "``")}`";
         }
     }
