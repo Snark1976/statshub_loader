@@ -5,6 +5,7 @@ using StatsHubLoader.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
 using System.Reflection;
 using StatsHubLoader.Domain.Attributes;
+using StatsHubLoader.Domain.Enums;
 
 namespace StatsHubLoader.Infrastructure.DataBase;
 
@@ -123,6 +124,68 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
 
         return queryBuilder.Build();
     }
+
+
+
+    /// <summary>
+    /// Удаляет сущность из базы данных по ключу
+    /// </summary>
+    /// <param name="entity">Сущность для удаления</param>
+    /// <param name="cancellationToken">Токен отмены</param>
+    public async Task DeleteAsync(T entity, CancellationToken cancellationToken)
+    {
+        if (entity == null) throw new ArgumentNullException(nameof(entity));
+
+        // Формируем SQL запрос
+        string sql = BuildDeleteSql(entity);
+
+        // Выполняем запрос
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Строит SQL запрос для удаления сущности
+    /// </summary>
+    /// <param name="entity">Сущность для удаления</param>
+    /// <returns>SQL запрос для выполнения</returns>
+    private string BuildDeleteSql(T entity)
+    {
+        var type = typeof(T);
+
+        // Получаем свойства с атрибутом [DeleteKey]
+        var keyProperties = type.GetProperties()
+            .Select(prop => new
+            {
+                Property = prop,
+                Attribute = prop.GetCustomAttribute<DeleteKeyAttribute>(true)
+            })
+            .Where(x => x.Attribute != null)
+            .ToList();
+
+        if (!keyProperties.Any())
+        {
+            throw new InvalidOperationException($"No properties with [DeleteKey] attribute found for type {type.Name}");
+        }
+
+        // Используем IQueryBuilder для построения запроса
+        var queryBuilder = new ClickHouseQueryBuilder()
+            .Table(_tableName)
+            .Delete();
+
+        // Формируем условия WHERE
+        foreach (var keyProp in keyProperties)
+        {
+            var value = keyProp.Property.GetValue(entity);
+            var operatorStr = GetOperatorString(keyProp.Attribute.Operator);
+
+            queryBuilder.Where($"{keyProp.Property.Name} {operatorStr} {{0}}", value);
+        }
+
+        return queryBuilder.Build();
+    }
+
     /// <summary>
     /// Преобразует enum ComparisonOperator в SQL оператор
     /// </summary>

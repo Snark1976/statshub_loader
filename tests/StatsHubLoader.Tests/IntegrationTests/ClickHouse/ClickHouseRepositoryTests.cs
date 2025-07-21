@@ -6,6 +6,7 @@ using Xunit;
 using StatsHubLoader.Tests.Infrastructure;
 using Testcontainers.ClickHouse;
 using StatsHubLoader.Domain.Attributes;
+using StatsHubLoader.Domain.Enums;
 using ClickHouse.Client.ADO.Parameters;
 
 namespace StatsHubLoader.Tests.IntegrationTests
@@ -85,8 +86,9 @@ namespace StatsHubLoader.Tests.IntegrationTests
         public class TestEntity
         {
             [UpdateKey(ComparisonOperator.Equal)]
+            [DeleteKey(ComparisonOperator.Equal)]
             public int Id { get; set; }
-            public string Name { get; set; }
+            public string? Name { get; set; }
             public DateTime CreatedAt { get; set; }
         }
 
@@ -303,6 +305,101 @@ namespace StatsHubLoader.Tests.IntegrationTests
 
 
 
+
+        [Fact]
+        public async Task DeleteAsync_ShouldRemoveEntityFromDatabase()
+        {
+            // Arrange
+            var entity = new TestEntity
+            {
+                Id = 50,
+                Name = "To be deleted",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // Вставляем тестовую запись
+            await _repository.AddRangeAsync(new[] { entity }, CancellationToken.None);
+            var initialCount = GetTableRowCount();
+
+            // Act
+            await _repository.DeleteAsync(entity, CancellationToken.None);
+            await Task.Delay(200); // Даем время на выполнение
+
+            // Assert
+            var newCount = GetTableRowCount();
+            Assert.Equal(initialCount - 1, newCount);
+
+            var result = await GetEntityById(50);
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_WithDeleteKeyAttribute_ShouldUseCorrectKey()
+        {
+            // Arrange
+            var entity1 = new TestEntity { Id = 51, Name = "Test1" };
+            var entity2 = new TestEntity { Id = 52, Name = "Test2" };
+            await _repository.AddRangeAsync(new[] { entity1, entity2 }, CancellationToken.None);
+
+            // Act - удаляем только entity1
+            await _repository.DeleteAsync(entity1, CancellationToken.None);
+            await Task.Delay(200);
+
+            // Assert
+            var remainingEntity = await GetEntityById(52);
+            Assert.NotNull(remainingEntity);
+            Assert.Equal(52, remainingEntity.Id);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_WithNonExistentEntity_ShouldNotThrow()
+        {
+            // Arrange
+            var nonExistentEntity = new TestEntity { Id = 999 };
+
+            // Act & Assert
+            var exception = await Record.ExceptionAsync(() =>
+                _repository.DeleteAsync(nonExistentEntity, CancellationToken.None));
+
+            Assert.Null(exception);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_WithNullEntity_ShouldThrowArgumentNullException()
+        {
+            // Act & Assert
+            await Assert.ThrowsAsync<ArgumentNullException>(() =>
+                _repository.DeleteAsync(null, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task DeleteAsync_WithCancellationToken_ShouldCancelOperation()
+        {
+            // Arrange
+            var entity = new TestEntity { Id = 53 };
+            using var cts = new CancellationTokenSource();
+            cts.Cancel(); // Немедленная отмена
+
+            // Act & Assert
+            await Assert.ThrowsAsync<TaskCanceledException>(() =>
+                _repository.DeleteAsync(entity, cts.Token));
+        }
+
+        [Fact]
+        public async Task DeleteAsync_ShouldUseCorrectTableName()
+        {
+            // Arrange
+            var entity = new TestEntity { Id = 54 };
+            await _repository.AddRangeAsync(new[] { entity }, CancellationToken.None);
+
+            // Act
+            await _repository.DeleteAsync(entity, CancellationToken.None);
+            await Task.Delay(200);
+
+            // Assert
+            var result = await GetEntityById(54);
+            Assert.Null(result);
+        }
 
     }
 }
