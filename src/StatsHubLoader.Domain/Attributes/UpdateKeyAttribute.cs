@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using StatsHubLoader.Domain.Enums;
 
 namespace StatsHubLoader.Domain.Attributes
 {
@@ -16,13 +17,5 @@ namespace StatsHubLoader.Domain.Attributes
         }
     }
 
-    public enum ComparisonOperator
-    {
-        Equal,
-        Less,
-        More,
-        NotEqual,
-        LessOrEqual,
-        MoreOrEqual
-    }
+   
 }
