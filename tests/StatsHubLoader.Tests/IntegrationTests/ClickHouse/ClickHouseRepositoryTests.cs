@@ -1,9 +1,12 @@
 using ClickHouse.Client.ADO;
+using ClickHouse.Client.Utility;
 using StatsHubLoader.Infrastructure.DataBase;
 using System.Data;
 using Xunit;
 using StatsHubLoader.Tests.Infrastructure;
 using Testcontainers.ClickHouse;
+using StatsHubLoader.Domain.Attributes;
+using ClickHouse.Client.ADO.Parameters;
 
 namespace StatsHubLoader.Tests.IntegrationTests
 {
@@ -20,6 +23,8 @@ namespace StatsHubLoader.Tests.IntegrationTests
             WaitUntilClickHouseIsReady(_clickHouseContainer).GetAwaiter().GetResult();
 
             string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
+            //string connectionString = $"Host=localhost;Port=18123;Database=default;User=default;Password=changeme";
+
             _connection = new ClickHouseConnection(connectionString);
 
             for (int i = 0; i < 5; i++)
@@ -79,6 +84,7 @@ namespace StatsHubLoader.Tests.IntegrationTests
         // Тестовая модель
         public class TestEntity
         {
+            [UpdateKey(ComparisonOperator.Equal)]
             public int Id { get; set; }
             public string Name { get; set; }
             public DateTime CreatedAt { get; set; }
@@ -90,7 +96,7 @@ namespace StatsHubLoader.Tests.IntegrationTests
             cmd.CommandText = @"
                 CREATE TABLE IF NOT EXISTS TestEntity (
                     Id Int32,
-                    Name String,
+                    Name Nullable(String),
                     CreatedAt DateTime
                 ) ENGINE = MergeTree()
                 ORDER BY Id";
@@ -113,7 +119,23 @@ namespace StatsHubLoader.Tests.IntegrationTests
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
-
+        private async Task<TestEntity> GetEntityById(int id)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "SELECT Id, Name, CreatedAt FROM TestEntity WHERE Id = {id:Int32}";
+            cmd.AddParameter("id", id);
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new TestEntity
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1),
+                    CreatedAt = reader.GetDateTime(2)
+                };
+            }
+            return null;
+        }
         [Fact]
         public async Task AddRangeAsync_ShouldInsertMultipleEntitiesIntoClickHouse()
         {
@@ -148,6 +170,139 @@ namespace StatsHubLoader.Tests.IntegrationTests
             var newCount = GetTableRowCount();
             Assert.Equal(initialCount, newCount);
         }
+
+
+        [Fact]
+        public async Task UpdateAsync_ShouldUpdateExistingEntity()
+        {
+            // Arrange
+            var entity = new TestEntity
+            {
+                Id = 10,
+                Name = "Original Name",
+                CreatedAt = DateTime.UtcNow.AddDays(-1)
+            };
+
+            // Вставляем тестовую запись
+            await _repository.AddRangeAsync(new[] { entity }, CancellationToken.None);
+
+            var updatedEntity = new TestEntity
+            {
+                Id = 10, // Тот же ID для обновления
+                Name = "Updated Name",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // Act
+            await _repository.UpdateAsync(updatedEntity, CancellationToken.None);
+            await Task.Delay(200);
+            // Assert
+            var result = await GetEntityById(10);
+            Assert.NotNull(result);
+            Assert.Equal("Updated Name", result.Name);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_WithNonExistentId_ShouldNotThrow()
+        {
+            // Arrange
+            var nonExistentEntity = new TestEntity
+            {
+                Id = 999, // Несуществующий ID
+                Name = "Test",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // Act & Assert
+            var exception = await Record.ExceptionAsync(() =>
+                _repository.UpdateAsync(nonExistentEntity, CancellationToken.None));
+
+            Assert.Null(exception);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_ShouldUpdateOnlySpecifiedFields()
+        {
+            // Arrange
+            var originalEntity = new TestEntity
+            {
+                Id = 20,
+                Name = "Original",
+                CreatedAt = DateTime.UtcNow.AddDays(-2)
+            };
+            await _repository.AddRangeAsync(new[] { originalEntity }, CancellationToken.None);
+
+            var updatedEntity = new TestEntity
+            {
+                Id = 20,
+                Name = "Updated", // Только это поле обновляем
+                CreatedAt = originalEntity.CreatedAt // Оставляем без изменений
+            };
+
+            // Act
+            await _repository.UpdateAsync(updatedEntity, CancellationToken.None);
+            await Task.Delay(200);
+
+            // Assert
+            var result = await GetEntityById(20);
+            Assert.NotNull(result);
+            Assert.Equal("Updated", result.Name);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_WithNullValue_ShouldSetFieldToNullOrEmpty()
+        {
+            // Arrange
+            var entity = new TestEntity
+            {
+                Id = 30,
+                Name = "Not Null",
+                CreatedAt = DateTime.UtcNow
+            };
+            await _repository.AddRangeAsync(new[] { entity }, CancellationToken.None);
+
+            var updatedEntity = new TestEntity
+            {
+                Id = 30,
+                Name = null,
+                CreatedAt = entity.CreatedAt
+            };
+
+            // Act
+            await _repository.UpdateAsync(updatedEntity, CancellationToken.None);
+            await Task.Delay(500); // Увеличиваем задержку
+
+            // Assert
+            var result = await GetEntityById(30);
+            Assert.NotNull(result);
+
+            // Принимаем как NULL, так и пустую строку как допустимые варианты
+            Assert.True(string.IsNullOrEmpty(result.Name),
+                $"Expected NULL or empty string, but got '{result.Name}'");
+        }
+
+        [Fact]
+        public async Task UpdateAsync_WithCancellationToken_ShouldCancelOperation()
+        {
+            // Arrange
+            var entity = new TestEntity
+            {
+                Id = 40,
+                Name = "Test",
+                CreatedAt = DateTime.UtcNow
+            };
+            await _repository.AddRangeAsync(new[] { entity }, CancellationToken.None);
+
+            using var cts = new CancellationTokenSource();
+            cts.Cancel(); // Немедленная отмена
+
+            // Act & Assert
+            await Assert.ThrowsAsync<TaskCanceledException>(() =>
+                _repository.UpdateAsync(entity, cts.Token));
+        }
+
+
+
 
     }
 }
