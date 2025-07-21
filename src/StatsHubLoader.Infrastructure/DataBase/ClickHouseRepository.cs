@@ -14,7 +14,7 @@ namespace StatsHubLoader.Infrastructure.DataBase;
 /// <typeparam name="T">Тип сущности для работы с репозиторием</typeparam>
 public class ClickHouseRepository<T>(ClickHouseConnection connection) : IRepository<T>
 {
-    private string _tableName = connection.Database + '.' + typeof(T).Name;
+    private string _tableName = typeof(T).Name;
 
     /// <summary>
     /// Массовая вставка данных в ClickHouse
