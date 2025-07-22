@@ -2,7 +2,6 @@ using System.Reflection;
 using ClickHouse.Client.ADO;
 using ClickHouse.Client.Copy;
 using StatsHubLoader.Domain.Interfaces;
-using System.Reflection;
 using StatsHubLoader.Infrastructure.DataBase.Attributes;
 using StatsHubLoader.Infrastructure.DataBase.Enums;
 

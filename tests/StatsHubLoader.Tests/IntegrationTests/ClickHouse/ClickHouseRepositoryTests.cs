@@ -97,7 +97,7 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             cmd.CommandText = """
                 CREATE TABLE IF NOT EXISTS TestEntity (
                   Id Int32,
-                  Name String,
+                  Name Nullable(String),
                   CreatedAt DateTime
                 ) ENGINE = MergeTree()
                 ORDER BY Id

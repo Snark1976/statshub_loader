@@ -263,7 +263,8 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Consume task completed with exception: {ExceptionType}, Message: {Message}", ex.GetType().FullName, ex.Message);
+            _logger.LogWarning(ex, "Consume task completed with exception: {ExceptionType}, Message: {Message}", 
+                ex.GetType().FullName, ex.Message);
         }
 
         // Assert
