@@ -93,13 +93,15 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
         private void CreateTestTable()
         {
             using ClickHouseCommand? cmd = _connection.CreateCommand();
-            cmd.CommandText = @"
+
+            cmd.CommandText = """
                 CREATE TABLE IF NOT EXISTS TestEntity (
-                    Id Int32,
-                    Name Nullable(String),
-                    CreatedAt DateTime
+                  Id Int32,
+                  Name String,
+                  CreatedAt DateTime
                 ) ENGINE = MergeTree()
-                ORDER BY Id";
+                ORDER BY Id
+                """;
             cmd.ExecuteNonQuery();
         }
 
@@ -162,6 +164,7 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             // Arrange
             int initialCount = GetTableRowCount();
             ICollection<TestEntity> emptyEntities = [];
+
 
             // Act
             await _repository.AddRangeAsync(emptyEntities, CancellationToken.None);

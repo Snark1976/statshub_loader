@@ -9,7 +9,7 @@ COPY tests/StatsHubLoader.Tests/StatsHubLoader.Tests.csproj tests/StatsHubLoader
 RUN dotnet restore
 COPY . .
 
-RUN dotnet publish src/StatsHubLoader.Worker/StatsHubLoader.Worker.csproj -c Release -o out
+RUN dotnet publish src/StatsHubLoader.Worker/StatsHubLoader.Worker.csproj -o out
 FROM mcr.microsoft.com/dotnet/runtime:9.0
 WORKDIR /app
 COPY --from=build /app/out .

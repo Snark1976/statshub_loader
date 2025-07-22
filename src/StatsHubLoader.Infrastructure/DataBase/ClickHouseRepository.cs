@@ -1,3 +1,4 @@
+using System.Reflection;
 using ClickHouse.Client.ADO;
 using ClickHouse.Client.Copy;
 using StatsHubLoader.Domain.Interfaces;
@@ -28,6 +29,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
         PropertyInfo[] properties = typeof(T).GetProperties();
 
         // Создаем bulk-копировщик для эффективной массовой вставки
+
         using ClickHouseBulkCopy bulkCopy = new(connection)
         {
             DestinationTableName = _tableName,  // Целевая таблица

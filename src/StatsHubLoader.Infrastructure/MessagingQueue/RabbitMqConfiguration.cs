@@ -13,8 +13,7 @@ public class RabbitMqConfiguration
 
     public RabbitMqConfiguration(IConfiguration configuration)
     {
-        IConfigurationSection section = configuration.GetSection("MessagingQueue");
-        string? p = section["Port"];
+        IConfigurationSection section = configuration.GetSection("RabbitMQ");
         _host = section["Host"] ?? throw new InvalidOperationException("MessagingQueue Host is missing.");
         _userName = section["UserName"] ?? throw new InvalidOperationException("MessagingQueue UserName is missing.");
         _password = section["Password"] ?? throw new InvalidOperationException("MessagingQueue Password is missing.");
