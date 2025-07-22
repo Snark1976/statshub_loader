@@ -1,3 +1,4 @@
+using System.Reflection;
 using ClickHouse.Client.ADO;
 using ClickHouse.Client.Copy;
 using ClickHouse.Client.Utility;
@@ -15,9 +16,9 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
         if (entities == null || !entities.Any())
             return;
 
-        var properties = typeof(T).GetProperties();
+        PropertyInfo[] properties = typeof(T).GetProperties();
 
-        using var bulkCopy = new ClickHouseBulkCopy(connection)
+        using ClickHouseBulkCopy bulkCopy = new(connection)
         {
             DestinationTableName = _tableName,
             ColumnNames = properties.Select(p => p.Name).ToArray(),
@@ -26,7 +27,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
 
         await bulkCopy.InitAsync();
 
-        var values = entities.Select(entity =>
+        IEnumerable<object?[]> values = entities.Select(entity =>
             properties.Select(p => p.GetValue(entity)).ToArray()
         );
         

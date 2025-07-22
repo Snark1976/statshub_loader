@@ -34,13 +34,7 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
         try
         {
             // Initialize connection and channel
-            _connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-            if (_connection == null)
-                throw new InvalidOperationException("Failed to create MessagingQueue connection.");
-
-            _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
-            if (_channel == null)
-                throw new InvalidOperationException("Failed to create MessagingQueue channel.");
+            (_connection, _channel) = await WaitForConnectionWithRetryAsync(cancellationToken);
 
             await _channel.QueueDeclareAsync(
                 queue: _queueName,
@@ -82,11 +76,11 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
         }
         catch (OperationCanceledException)
         {
-            logger.LogInformation("MessagingQueue consumer stopped due to cancellation for queue: {QueueName}", _queueName);
+            logger.LogInformation("RabbitMQ consumer stopped due to cancellation for queue: {QueueName}", _queueName);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error starting MessagingQueue consumer for queue: {QueueName}", _queueName);
+            logger.LogError(ex, "Error starting RabbitMQ consumer for queue: {QueueName}", _queueName);
             throw;
         }
     }
@@ -116,11 +110,11 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
                 _connection.Dispose();
             }
 
-            logger.LogInformation("MessagingQueue consumer disposed for queue: {QueueName}", _queueName);
+            logger.LogInformation("RabbitMQ consumer disposed for queue: {QueueName}", _queueName);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error during MessagingQueue consumer disposal for queue: {QueueName}", _queueName);
+            logger.LogError(ex, "Error during RabbitMQ consumer disposal for queue: {QueueName}", _queueName);
         }
         finally
         {
@@ -146,4 +140,32 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
             logger.LogError(ex, "Error during synchronous disposal for queue: {QueueName}", _queueName);
         }
     }
+    
+    private async Task<(IConnection connection, IChannel channel)> WaitForConnectionWithRetryAsync(CancellationToken cancellationToken = default)
+    {
+        const int maxRetries = 5;
+        const int baseDelaySeconds = 2;
+        for (int attempt = 1; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                double delay = Math.Pow(baseDelaySeconds, attempt);
+                await Task.Delay(TimeSpan.FromSeconds(delay), cancellationToken);
+                IConnection connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+                IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+                if (attempt > 1)
+                    logger.LogInformation("Connected to RabbitMQ on attempt {Attempt}", attempt);
+                return (connection, channel);
+            }
+            catch (Exception ex) when (attempt < maxRetries)
+            {
+                logger.LogWarning(ex, "Attempt {Attempt}/{MaxAttempts} to connect to RabbitMQ failed. Retrying in {Delay}s...", 
+                    attempt, maxRetries, baseDelaySeconds);
+            }
+        }
+
+        throw new InvalidOperationException($"Unable to connect to RabbitMQ after {maxRetries} attempts.");
+    }
+
 }

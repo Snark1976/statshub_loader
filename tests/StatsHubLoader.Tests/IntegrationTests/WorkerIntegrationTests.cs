@@ -136,7 +136,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
                                   "DistributedCache": {
                                       "DefaultProcessingTimeoutSeconds": "60"
                                   },
-                                  "MessagingQueue": {
+                                  "RabbitMQ": {
                                       "Host": "{{host}}",
                                       "Port": "{{port}}",
                                       "UserName": "{{userName}}",

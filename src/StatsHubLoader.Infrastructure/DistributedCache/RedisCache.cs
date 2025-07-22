@@ -10,9 +10,21 @@ namespace StatsHubLoader.Infrastructure.DistributedCache;
 /// <summary>
 /// Implementation of ICache using StackExchange.Redis for caching operations.
 /// </summary>
-public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> logger) : ICache
+public class RedisCache : ICache
 {
-    private readonly IDatabase _database = connection.GetDatabase();
+    private readonly IConnectionMultiplexer _connection;
+    private readonly IDatabase _database;
+    private readonly ILogger<RedisCache> _logger;
+
+    /// <summary>
+    /// Implementation of ICache using StackExchange.Redis for caching operations.
+    /// </summary>
+    public RedisCache(RedisConnectionFactory factory, ILogger<RedisCache> logger)
+    {
+        _logger = logger;
+        _connection = factory.GetConnection();
+        _database = _connection.GetDatabase();
+    }
 
     /// <summary>
     /// Sets a value in the cache with specified cache options.
@@ -26,12 +38,12 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
     {
         if (string.IsNullOrEmpty(key))
         {
-            logger.LogWarning("Attempted to set cache with null or empty key");
+            _logger.LogWarning("Attempted to set cache with null or empty key");
             return false;
         }
         if (value == null)
         {
-            logger.LogWarning("Attempted to set cache with null value for key {Key}", key);
+            _logger.LogWarning("Attempted to set cache with null value for key {Key}", key);
             return false;
         }
 
@@ -42,22 +54,22 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
             bool success = await _database.StringSetAsync(key, serializedValue, expiry).WaitAsync(cancellationToken);
             if (success)
             {
-                logger.LogDebug("Cached value for key {Key} with expiry {Expiry}", key, expiry?.ToString() ?? "none");
+                _logger.LogDebug("Cached value for key {Key} with expiry {Expiry}", key, expiry?.ToString() ?? "none");
             }
             else
             {
-                logger.LogWarning("Failed to cache value for key {Key}", key);
+                _logger.LogWarning("Failed to cache value for key {Key}", key);
             }
             return success;
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Operation to set cache for key {Key} was canceled", key);
+            _logger.LogWarning("Operation to set cache for key {Key} was canceled", key);
             return false;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to set cache for key {Key}", key);
+            _logger.LogError(ex, "Failed to set cache for key {Key}", key);
             return false;
         }
     }
@@ -72,7 +84,7 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
     {
         if (string.IsNullOrEmpty(key))
         {
-            logger.LogWarning("Attempted to get cache with null or empty key");
+            _logger.LogWarning("Attempted to get cache with null or empty key");
             return default;
         }
 
@@ -81,22 +93,22 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
             RedisValue value = await _database.StringGetAsync(key).WaitAsync(cancellationToken);
             if (value.IsNull)
             {
-                logger.LogDebug("DistributedCache miss for key {Key}", key);
+                _logger.LogDebug("DistributedCache miss for key {Key}", key);
                 return default;
             }
 
             T? deserializedValue = JsonSerializer.Deserialize<T>(value.ToString());
-            logger.LogDebug("DistributedCache hit for key {Key}", key);
+            _logger.LogDebug("DistributedCache hit for key {Key}", key);
             return deserializedValue;
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Operation to get cache for key {Key} was canceled", key);
+            _logger.LogWarning("Operation to get cache for key {Key} was canceled", key);
             return default;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to get cache for key {Key}", key);
+            _logger.LogError(ex, "Failed to get cache for key {Key}", key);
             return default;
         }
     }
@@ -111,24 +123,24 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
     {
         if (string.IsNullOrEmpty(key))
         {
-            logger.LogWarning("Attempted to check existence with null or empty key");
+            _logger.LogWarning("Attempted to check existence with null or empty key");
             return false;
         }
 
         try
         {
             bool exists = await _database.KeyExistsAsync(key).WaitAsync(cancellationToken);
-            logger.LogDebug("Key {Key} exists: {Exists}", key, exists);
+            _logger.LogDebug("Key {Key} exists: {Exists}", key, exists);
             return exists;
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Operation to check existence for key {Key} was canceled", key);
+            _logger.LogWarning("Operation to check existence for key {Key} was canceled", key);
             return false;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to check existence for key {Key}", key);
+            _logger.LogError(ex, "Failed to check existence for key {Key}", key);
             return false;
         }
     }
@@ -144,24 +156,24 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
     {
         if (string.IsNullOrEmpty(key))
         {
-            logger.LogWarning("Attempted to remove cache with null or empty key");
+            _logger.LogWarning("Attempted to remove cache with null or empty key");
             return false;
         }
 
         try
         {
             bool success = await _database.KeyDeleteAsync(key).WaitAsync(cancellationToken);
-            logger.LogDebug(success ? "Removed key {Key} from cache" : "Key {Key} not found in cache for removal", key);
+            _logger.LogDebug(success ? "Removed key {Key} from cache" : "Key {Key} not found in cache for removal", key);
             return success;
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Operation to remove key {Key} from cache was canceled", key);
+            _logger.LogWarning("Operation to remove key {Key} from cache was canceled", key);
             return false;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to remove key {Key} from cache", key);
+            _logger.LogError(ex, "Failed to remove key {Key} from cache", key);
             return false;
         }
     }
@@ -176,13 +188,13 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
     {
         if (string.IsNullOrEmpty(pattern))
         {
-            logger.LogWarning("Attempted to remove keys with null or empty pattern");
+            _logger.LogWarning("Attempted to remove keys with null or empty pattern");
             return false;
         }
 
         try
         {
-            IServer[] servers = connection.GetEndPoints().Select(endpoint => connection.GetServer(endpoint)).ToArray();
+            IServer[] servers = _connection.GetEndPoints().Select(endpoint => _connection.GetServer(endpoint)).ToArray();
             int totalRemoved = 0;
 
             foreach (IServer server in servers)
@@ -195,38 +207,38 @@ public class RedisCache(IConnectionMultiplexer connection, ILogger<RedisCache> l
                     bool deleted = await _database.KeyDeleteAsync(key).WaitAsync(cancellationToken);
                     if (!deleted) continue;
                     iterationRemoved++;
-                    logger.LogDebug("Removed key {Key} matching pattern {Pattern}", key, pattern);
+                    _logger.LogDebug("Removed key {Key} matching pattern {Pattern}", key, pattern);
                 }
 
                 if (iterationRemoved > 0)
                 {
-                    logger.LogDebug("Removed {Count} keys matching pattern {Pattern} on server {Server}", iterationRemoved, pattern, server.EndPoint);
+                    _logger.LogDebug("Removed {Count} keys matching pattern {Pattern} on server {Server}", iterationRemoved, pattern, server.EndPoint);
                     totalRemoved += iterationRemoved;
                 }
                 else
                 {
-                    logger.LogInformation("No keys found for pattern {Pattern} on server {Server}", pattern, server.EndPoint);
+                    _logger.LogInformation("No keys found for pattern {Pattern} on server {Server}", pattern, server.EndPoint);
                 }
             }
 
             if (totalRemoved == 0)
             {
-                logger.LogInformation("No keys found for pattern {Pattern} across all servers", pattern);
+                _logger.LogInformation("No keys found for pattern {Pattern} across all servers", pattern);
             }
             else
             {
-                logger.LogInformation("Total removed {Count} keys matching pattern {Pattern}", totalRemoved, pattern);
+                _logger.LogInformation("Total removed {Count} keys matching pattern {Pattern}", totalRemoved, pattern);
             }
             return totalRemoved > 0;
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Operation to remove keys by pattern {Pattern} was canceled", pattern);
+            _logger.LogWarning("Operation to remove keys by pattern {Pattern} was canceled", pattern);
             return false;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to remove keys by pattern {Pattern}", pattern);
+            _logger.LogError(ex, "Failed to remove keys by pattern {Pattern}", pattern);
             return false;
         }
     }

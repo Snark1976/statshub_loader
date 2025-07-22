@@ -1,25 +1,23 @@
 using ClickHouse.Client.ADO;
 using StatsHubLoader.Infrastructure.DataBase;
-using System.Data;
-using Xunit;
 using StatsHubLoader.Tests.Infrastructure;
 using Testcontainers.ClickHouse;
+using Xunit;
 
-namespace StatsHubLoader.Tests.IntegrationTests
+namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
 {
     public class ClickHouseRepositoryIntegrationTests : IDisposable
     {
         private readonly ClickHouseConnection _connection;
         private readonly ClickHouseRepository<TestEntity> _repository;
-        private readonly ClickHouseContainer _clickHouseContainer;
 
         public ClickHouseRepositoryIntegrationTests()
         {
-            (_clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
+            (ClickHouseContainer clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
 
-            WaitUntilClickHouseIsReady(_clickHouseContainer).GetAwaiter().GetResult();
+            WaitUntilClickHouseIsReady(clickHouseContainer).GetAwaiter().GetResult();
 
-            string connectionString = $"Host={_clickHouseContainer.Hostname};Port={_clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
+            string connectionString = $"Host={clickHouseContainer.Hostname};Port={clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
             _connection = new ClickHouseConnection(connectionString);
 
             for (int i = 0; i < 5; i++)
@@ -43,15 +41,15 @@ namespace StatsHubLoader.Tests.IntegrationTests
 
         private static async Task WaitUntilClickHouseIsReady(ClickHouseContainer container, int retries = 10, int delayMs = 1000)
         {
-            var httpClient = new HttpClient();
-            var port = container.GetMappedPublicPort(8123);
-            var url = $"http://{container.Hostname}:{port}/ping";
+            HttpClient httpClient = new();
+            ushort port = container.GetMappedPublicPort(8123);
+            string url = $"http://{container.Hostname}:{port}/ping";
 
             for (int i = 0; i < retries; i++)
             {
                 try
                 {
-                    var response = await httpClient.GetAsync(url);
+                    HttpResponseMessage response = await httpClient.GetAsync(url);
                     if (response.IsSuccessStatusCode)
                         return;
                 }
@@ -80,20 +78,21 @@ namespace StatsHubLoader.Tests.IntegrationTests
         public class TestEntity
         {
             public int Id { get; set; }
-            public string Name { get; set; }
+            public required string Name { get; set; }
             public DateTime CreatedAt { get; set; }
         }
 
         private void CreateTestTable()
         {
-            using var cmd = _connection.CreateCommand();
-            cmd.CommandText = @"
+            using ClickHouseCommand? cmd = _connection.CreateCommand();
+            cmd.CommandText = """
                 CREATE TABLE IF NOT EXISTS TestEntity (
-                    Id Int32,
-                    Name String,
-                    CreatedAt DateTime
+                  Id Int32,
+                  Name String,
+                  CreatedAt DateTime
                 ) ENGINE = MergeTree()
-                ORDER BY Id";
+                ORDER BY Id
+                """;
             cmd.ExecuteNonQuery();
         }
 
@@ -101,14 +100,14 @@ namespace StatsHubLoader.Tests.IntegrationTests
 
         private void DropTestTable()
         {
-            using var cmd = _connection.CreateCommand();
+            using ClickHouseCommand? cmd = _connection.CreateCommand();
             cmd.CommandText = "DROP TABLE IF EXISTS TestEntity";
             cmd.ExecuteNonQuery();
         }
 
         private int GetTableRowCount()
         {
-            using var cmd = _connection.CreateCommand();
+            using ClickHouseCommand? cmd = _connection.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM TestEntity";
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -118,19 +117,19 @@ namespace StatsHubLoader.Tests.IntegrationTests
         public async Task AddRangeAsync_ShouldInsertMultipleEntitiesIntoClickHouse()
         {
             // Arrange
-            var initialCount = GetTableRowCount();
-            var entities = new List<TestEntity>
-            {
-                new TestEntity { Id = 2, Name = "Test1", CreatedAt = DateTime.UtcNow },
-                new TestEntity { Id = 3, Name = "Test2", CreatedAt = DateTime.UtcNow },
-                new TestEntity { Id = 4, Name = "Test3", CreatedAt = DateTime.UtcNow }
-            };
+            int initialCount = GetTableRowCount();
+            List<TestEntity> entities =
+            [
+                new() { Id = 2, Name = "Test1", CreatedAt = DateTime.UtcNow },
+                new() { Id = 3, Name = "Test2", CreatedAt = DateTime.UtcNow },
+                new() { Id = 4, Name = "Test3", CreatedAt = DateTime.UtcNow }
+            ];
 
             // Act
             await _repository.AddRangeAsync(entities, CancellationToken.None);
 
             // Assert
-            var newCount = GetTableRowCount();
+            int newCount = GetTableRowCount();
             Assert.Equal(initialCount + entities.Count, newCount);
         }
 
@@ -138,14 +137,14 @@ namespace StatsHubLoader.Tests.IntegrationTests
         public async Task AddRangeAsync_ShouldNotFailWithEmptyCollection()
         {
             // Arrange
-            var initialCount = GetTableRowCount();
-            var emptyEntities = Enumerable.Empty<TestEntity>();
+            int initialCount = GetTableRowCount();
+            IEnumerable<TestEntity> emptyEntities = [];
 
             // Act
             await _repository.AddRangeAsync(emptyEntities, CancellationToken.None);
 
             // Assert
-            var newCount = GetTableRowCount();
+            int newCount = GetTableRowCount();
             Assert.Equal(initialCount, newCount);
         }
 

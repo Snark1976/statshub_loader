@@ -11,9 +11,9 @@ public class RedisConnectionFactory : IDisposable
 
     public RedisConnectionFactory(IConfiguration configuration)
     {
-        string? connectionString = configuration.GetSection("DistributedCache:ConnectionString").Value;
+        string? connectionString = configuration.GetSection("Redis:ConnectionString").Value;
         if (string.IsNullOrEmpty(connectionString))
-            throw new InvalidOperationException("DistributedCache connection string is missing.");
+            throw new InvalidOperationException("Redis connection string is missing.");
         _connectionString = connectionString;
     }
 
