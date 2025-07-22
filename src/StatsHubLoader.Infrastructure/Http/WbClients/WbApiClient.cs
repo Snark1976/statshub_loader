@@ -14,8 +14,7 @@ public class WbApiClient(
         HttpRequestMessage request = new(
             method: HttpMethod.Get, 
             requestUri: $"https://api.wildberries.ru/orders?sellerId={sellerId}");
-        
-        request.Options.Set(new HttpRequestOptionsKey<int[]>("SuccessStatusCodes"), [200]);
+
 
         logger.LogTrace("Sending request to {RequestUri}", request.RequestUri);
 

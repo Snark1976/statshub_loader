@@ -200,9 +200,9 @@ public class WorkerIntegrationTests : IAsyncLifetime
             .Returns(distributedLock);
         _logger.LogInformation("Distributed lock configured for lock key: lock:{Marketplace}:{SellerId}", task.Marketplace, task.SellerId);
 
-        List<WbOrder> savedOrders = new();
+        List<WbOrder> savedOrders = [];
         bool collectAsyncCalled = false;
-        _repository.AddRangeAsync(Arg.Do<IEnumerable<WbOrder>>(orders =>
+        _repository.AddRangeAsync(Arg.Do<ICollection<WbOrder>>(orders =>
         {
             List<WbOrder> orderList = orders.ToList();
             _logger.LogInformation("AddRangeAsync called with {OrderCount} orders: Srid={Srid}, SellerId={SellerId}, TotalPrice={TotalPrice}",
@@ -268,7 +268,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
 
         // Assert
         collectAsyncCalled.Should().BeTrue("CollectAsync should have been called.");
-        await _repository.Received(1).AddRangeAsync(Arg.Is<IEnumerable<WbOrder>>(orders =>
+        await _repository.Received(1).AddRangeAsync(Arg.Is<ICollection<WbOrder>>(orders =>
             orders.Count() == 1 &&
             orders.First().Srid == "order1" &&
             orders.First().SellerId == task.SellerId.ToString() &&

@@ -1,4 +1,4 @@
-namespace StatsHubLoader.Domain.Enums
+namespace StatsHubLoader.Infrastructure.DataBase.Enums
 {
     public enum ComparisonOperator
     {

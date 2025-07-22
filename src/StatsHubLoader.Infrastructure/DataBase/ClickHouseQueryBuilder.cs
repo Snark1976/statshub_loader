@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text;
 using StatsHubLoader.Domain.Interfaces;
 
@@ -44,13 +41,13 @@ namespace StatsHubLoader.Infrastructure.DataBase
     /// </summary>
     public class ClickHouseQueryBuilder : IQueryBuilder
     {
-        private string _tableName;
-        private readonly List<string> _setClauses;
-        private readonly List<string> _whereClauses;
-        private readonly Dictionary<string, object> _parameters;
+        private string _tableName = null!;
+        private readonly List<string> _setClauses = [];
+        private readonly List<string> _whereClauses = [];
+        private readonly Dictionary<string, object> _parameters = new();
+        private QueryType _queryType = QueryType.None;
+        private readonly List<string> _selectColumns = [];
         private int _paramCounter;
-        private QueryType _queryType;
-        private readonly List<string> _selectColumns;
 
         private enum QueryType
         {
@@ -60,21 +57,9 @@ namespace StatsHubLoader.Infrastructure.DataBase
             Select
         }
 
-        public ClickHouseQueryBuilder()
-        {
-            _setClauses = new List<string>();
-            _whereClauses = new List<string>();
-            _parameters = new Dictionary<string, object>();
-            _selectColumns = new List<string>();
-            _paramCounter = 0;
-            _queryType = QueryType.None;
-        }
-
         public IQueryBuilder Table(string tableName)
         {
-            if (string.IsNullOrWhiteSpace(tableName))
-                throw new ArgumentException("Table name cannot be empty.", nameof(tableName));
-
+            ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
             _tableName = tableName;
             return this;
         }
@@ -97,9 +82,9 @@ namespace StatsHubLoader.Infrastructure.DataBase
             _queryType = QueryType.Update;
             _selectColumns.Clear();
 
-            foreach (var kvp in values)
+            foreach (KeyValuePair<string, object> kvp in values)
             {
-                var paramName = $"p{_paramCounter++}";
+                string paramName = $"p{_paramCounter++}";
                 _setClauses.Add($"{EscapeIdentifier(kvp.Key)} = {{{paramName}}}");
                 _parameters[paramName] = kvp.Value;
             }
@@ -141,11 +126,12 @@ namespace StatsHubLoader.Infrastructure.DataBase
             }
             else
             {
-                var columnList = columns.Split(',')
+                List<string> columnList = columns.Split(',')
                     .Select(c => c.Trim())
-                    .Where(c => !string.IsNullOrEmpty(c));
+                    .Where(c => !string.IsNullOrEmpty(c))
+                    .ToList();
 
-                if (!columnList.Any())
+                if (columnList.Count == 0)
                     throw new ArgumentException("Columns cannot be empty.", nameof(columns));
 
                 _selectColumns.AddRange(columnList);
@@ -166,7 +152,7 @@ namespace StatsHubLoader.Infrastructure.DataBase
 
             for (int i = 0; i < conditionParams.Length; i++)
             {
-                var paramName = $"p{_paramCounter++}";
+                string paramName = $"p{_paramCounter++}";
                 condition = condition.Replace($"{{{i}}}", $"{{{paramName}}}");
                 _parameters[paramName] = conditionParams[i];
             }
@@ -184,12 +170,12 @@ namespace StatsHubLoader.Infrastructure.DataBase
             if (string.IsNullOrWhiteSpace(_tableName) && _queryType != QueryType.None)
                 throw new InvalidOperationException("Table name must be specified.");
 
-            var sqlBuilder = new StringBuilder();
+            StringBuilder sqlBuilder = new();
 
             switch (_queryType)
             {
                 case QueryType.Update:
-                    if (!_setClauses.Any())
+                    if (_setClauses.Count == 0)
                         throw new InvalidOperationException("No fields to update specified.");
                     if (_whereClauses.Count == 0)
                         throw new InvalidOperationException("DELETE statement must have WHERE clause.");
@@ -203,7 +189,7 @@ namespace StatsHubLoader.Infrastructure.DataBase
                     sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName)} DELETE");
                     break;
                 case QueryType.Select:
-                    if (!_selectColumns.Any())
+                    if (_selectColumns.Count == 0)
                         throw new InvalidOperationException("No columns to select specified.");
 
                     sqlBuilder.Append("SELECT ");
@@ -215,21 +201,18 @@ namespace StatsHubLoader.Infrastructure.DataBase
                     throw new InvalidOperationException("Query type must be specified (Update, Delete or Select).");
             }
 
-            if (_whereClauses.Any())
+            if (_whereClauses.Count != 0)
             {
                 sqlBuilder.Append(" WHERE ");
                 sqlBuilder.Append(string.Join(" AND ", _whereClauses));
             }
 
-            var sql = sqlBuilder.ToString();
+            string sql = sqlBuilder.ToString();
 
             // Заменяем параметры на их значения
-            foreach (var param in _parameters)
-            {
-                sql = sql.Replace($"{{{param.Key}}}", FormatValue(param.Value));
-            }
 
-            return sql;
+            return _parameters
+                .Aggregate(sql, (current, param) => current.Replace($"{{{param.Key}}}", FormatValue(param.Value)));
         }
 
         /// <summary>
@@ -237,9 +220,9 @@ namespace StatsHubLoader.Infrastructure.DataBase
         /// </summary>
         /// <param name="value">Значение для форматирования</param>
         /// <returns>Строковое представление значения</returns>
-        private string FormatValue(object value)
+        private static string FormatValue(object value)
         {
-            if (value == null || value is DBNull)
+            if (value is null or DBNull)
                 return "NULL";
 
             try

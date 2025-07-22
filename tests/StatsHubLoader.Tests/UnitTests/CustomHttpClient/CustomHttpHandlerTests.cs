@@ -170,7 +170,7 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
     public async Task SendAsync_CachedResponse_ReturnsCachedDataWithoutHttpRequest()
     {
         // Arrange
-        CachedResponse cachedResponse = new CachedResponse
+        CachedResponse cachedResponse = new()
         {
             StatusCode = (int)HttpStatusCode.OK,
             Content = Encoding.UTF8.GetBytes("{\"success\":true}")
@@ -313,7 +313,7 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
         (HttpClient client, ICache cache, HttpMetrics metrics, TokenBucketRateLimiter rateLimiter) = CreateTestSetup((req, _) =>
         {
             requestCount++;
-            HttpResponseMessage response = new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+            HttpResponseMessage response = new(HttpStatusCode.TooManyRequests)
             {
                 RequestMessage = req,
                 Content = new StringContent("{\"error\":\"too many requests\"}")

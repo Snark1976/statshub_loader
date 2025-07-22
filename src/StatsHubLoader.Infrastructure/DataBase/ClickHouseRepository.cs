@@ -1,11 +1,9 @@
 using ClickHouse.Client.ADO;
 using ClickHouse.Client.Copy;
-using ClickHouse.Client.Utility;
 using StatsHubLoader.Domain.Interfaces;
-using Microsoft.Extensions.Logging;
 using System.Reflection;
-using StatsHubLoader.Domain.Attributes;
-using StatsHubLoader.Domain.Enums;
+using StatsHubLoader.Infrastructure.DataBase.Attributes;
+using StatsHubLoader.Infrastructure.DataBase.Enums;
 
 namespace StatsHubLoader.Infrastructure.DataBase;
 
@@ -15,22 +13,22 @@ namespace StatsHubLoader.Infrastructure.DataBase;
 /// <typeparam name="T">Тип сущности для работы с репозиторием</typeparam>
 public class ClickHouseRepository<T>(ClickHouseConnection connection) : IRepository<T>
 {
-    private string _tableName = typeof(T).Name;
+    private readonly string _tableName = typeof(T).Name;
 
     /// <summary>
     /// Массовая вставка данных в ClickHouse
     /// </summary>
     /// <param name="entities">Коллекция сущностей для вставки</param>
     /// <param name="cancellationToken">Токен отмены операции</param>
-    public async Task AddRangeAsync(IEnumerable<T> entities, CancellationToken cancellationToken)
+    public async Task AddRangeAsync(ICollection<T>? entities, CancellationToken cancellationToken)
     {
-        if (entities == null || !entities.Any())
+        if (entities == null || entities.Count == 0)
             return;
 
-        var properties = typeof(T).GetProperties();
+        PropertyInfo[] properties = typeof(T).GetProperties();
 
         // Создаем bulk-копировщик для эффективной массовой вставки
-        using var bulkCopy = new ClickHouseBulkCopy(connection)
+        using ClickHouseBulkCopy bulkCopy = new(connection)
         {
             DestinationTableName = _tableName,  // Целевая таблица
             ColumnNames = properties.Select(p => p.Name).ToArray(),  // Имена колонок
@@ -39,7 +37,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
 
         await bulkCopy.InitAsync();
 
-        var values = entities.Select(entity =>
+        IEnumerable<object?[]> values = entities.Select(entity =>
             properties.Select(p => p.GetValue(entity)).ToArray()
         );
 
@@ -60,7 +58,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
         string sql = BuildUpdateSql(entity);
 
         // Выполняем запрос
-        await using var command = connection.CreateCommand();
+        await using ClickHouseCommand? command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -73,53 +71,43 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
     /// <returns>SQL запрос для выполнения</returns>
     private string BuildUpdateSql(T entity)
     {
-        var type = typeof(T);
+        Type type = typeof(T);
 
         // Получаем свойства с атрибутом [UpdateKey]
-        var keyProperties = type.GetProperties()
-            .Select(prop => new
-            {
-                Property = prop,
-                Attribute = prop.GetCustomAttribute<UpdateKeyAttribute>(true)
-            })
+        List<PropertyAttribute> keyProperties = type.GetProperties()
+            .Select(prop => new PropertyAttribute(Property: prop, Attribute: prop.GetCustomAttribute<UpdateKeyAttribute>(true)))
             .Where(x => x.Attribute != null)
             .ToList();
 
-        if (!keyProperties.Any())
+        if (keyProperties.Count == 0)
         {
             throw new InvalidOperationException($"No properties with [UpdateKey] attribute found for type {type.Name}");
         }
 
         // Получаем все свойства для обновления (исключая ключевые)
-        var updateProperties = type.GetProperties()
-            .Where(prop => prop.CanRead &&
-                          !prop.GetCustomAttributes<UpdateKeyAttribute>(true).Any())
+        List<PropertyInfo> updateProperties = type.GetProperties()
+            .Where(prop => prop.CanRead && !prop.GetCustomAttributes<UpdateKeyAttribute>(true).Any())
             .ToList();
 
-        if (!updateProperties.Any())
+        if (updateProperties.Count == 0)
         {
             throw new InvalidOperationException($"No fields to update for type {type.Name}");
         }
 
         // Формируем словарь для SET
-        var setValues = new Dictionary<string, object>();
-        foreach (var prop in updateProperties)
-        {
-            setValues[prop.Name] = prop.GetValue(entity) ?? DBNull.Value;
-        }
+        Dictionary<string, object> setValues = 
+            updateProperties.ToDictionary(prop => prop.Name, prop => prop.GetValue(entity) ?? DBNull.Value);
 
         // Используем IQueryBuilder для построения запроса
-        var queryBuilder = new ClickHouseQueryBuilder()
+        IQueryBuilder queryBuilder = new ClickHouseQueryBuilder()
             .Table(_tableName)
             .Update(setValues);
 
         // Формируем условия WHERE
-        foreach (var keyProp in keyProperties)
+        foreach (PropertyAttribute keyProp in keyProperties)
         {
-            var value = keyProp.Property.GetValue(entity);
-            var operatorStr = GetOperatorString(keyProp.Attribute.Operator);
-
-            queryBuilder.Where($"{keyProp.Property.Name} {operatorStr} {{0}}", value);
+            if (keyProp.Property.GetValue(entity) is {} value && GetOperatorString(keyProp.Attribute?.Operator) is { } operatorStr)
+                queryBuilder.Where($"{keyProp.Property.Name} {operatorStr} {{0}}", value);
         }
 
         return queryBuilder.Build();
@@ -134,13 +122,13 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
     /// <param name="cancellationToken">Токен отмены</param>
     public async Task DeleteAsync(T entity, CancellationToken cancellationToken)
     {
-        if (entity == null) throw new ArgumentNullException(nameof(entity));
+        ArgumentNullException.ThrowIfNull(entity);
 
         // Формируем SQL запрос
         string sql = BuildDeleteSql(entity);
 
         // Выполняем запрос
-        await using var command = connection.CreateCommand();
+        await using ClickHouseCommand? command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -152,35 +140,29 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
     /// <returns>SQL запрос для выполнения</returns>
     private string BuildDeleteSql(T entity)
     {
-        var type = typeof(T);
+        Type type = typeof(T);
 
         // Получаем свойства с атрибутом [DeleteKey]
-        var keyProperties = type.GetProperties()
-            .Select(prop => new
-            {
-                Property = prop,
-                Attribute = prop.GetCustomAttribute<DeleteKeyAttribute>(true)
-            })
+        List<PropertyAttribute> keyProperties = type.GetProperties()
+            .Select(prop => new PropertyAttribute(Property: prop, Attribute: prop.GetCustomAttribute<DeleteKeyAttribute>(true)))
             .Where(x => x.Attribute != null)
             .ToList();
 
-        if (!keyProperties.Any())
+        if (keyProperties.Count == 0)
         {
             throw new InvalidOperationException($"No properties with [DeleteKey] attribute found for type {type.Name}");
         }
 
         // Используем IQueryBuilder для построения запроса
-        var queryBuilder = new ClickHouseQueryBuilder()
+        IQueryBuilder queryBuilder = new ClickHouseQueryBuilder()
             .Table(_tableName)
             .Delete();
 
         // Формируем условия WHERE
-        foreach (var keyProp in keyProperties)
+        foreach (PropertyAttribute keyProp in keyProperties)
         {
-            var value = keyProp.Property.GetValue(entity);
-            var operatorStr = GetOperatorString(keyProp.Attribute.Operator);
-
-            queryBuilder.Where($"{keyProp.Property.Name} {operatorStr} {{0}}", value);
+            if (keyProp.Property.GetValue(entity) is {} value && GetOperatorString(keyProp.Attribute?.Operator) is { } operatorStr)
+                queryBuilder.Where($"{keyProp.Property.Name} {operatorStr} {{0}}", value);
         }
 
         return queryBuilder.Build();
@@ -191,10 +173,11 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
     /// </summary>
     /// <param name="op">Оператор сравнения</param>
     /// <returns>Строковое представление оператора</returns>
-    private string GetOperatorString(ComparisonOperator op)
+    private static string? GetOperatorString(ComparisonOperator? op)
     {
         return op switch
         {
+            null => null,
             ComparisonOperator.Equal => "=",
             ComparisonOperator.Less => "<",
             ComparisonOperator.More => ">",
@@ -204,4 +187,6 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection) : IReposit
             _ => throw new InvalidOperationException($"Unsupported operator: {op}")
         };
     }
+
+    private record PropertyAttribute(PropertyInfo Property, ComparisonAttributeBase? Attribute);
 }
