@@ -5,7 +5,7 @@ namespace StatsHubLoader.Domain.Interfaces;
 /// <summary>
 /// Interface for accessing rate limiters.
 /// </summary>
-public interface IRateLimiterPool
+public interface IRateLimiterProvider
 {
     TokenBucketRateLimiter GetOrCreateLimiter(string key, LimiterOptions options);
 }

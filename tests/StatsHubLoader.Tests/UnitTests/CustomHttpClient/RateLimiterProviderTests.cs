@@ -6,18 +6,18 @@ using Xunit;
 
 namespace StatsHubLoader.Tests.UnitTests.CustomHttpClient;
 
-public class RateLimiterPoolTests
+public class RateLimiterProviderTests
 {
     [Fact]
     public async Task GetOrCreateLimiter_NewKey_CreatesNewLimiterWithCorrectOptions()
     {
         // Arrange
-        RateLimiterPool pool = new();
+        RateLimiterProvider provider = new();
         LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
         string key = "test:key";
 
         // Act
-        TokenBucketRateLimiter limiter = pool.GetOrCreateLimiter(key, options);
+        TokenBucketRateLimiter limiter = provider.GetOrCreateLimiter(key, options);
         RateLimiterStatistics? stats = limiter.GetStatistics();
 
         // Assert
@@ -33,13 +33,13 @@ public class RateLimiterPoolTests
     public void GetOrCreateLimiter_SameKey_ReturnsSameLimiter()
     {
         // Arrange
-        RateLimiterPool pool = new();
+        RateLimiterProvider provider = new();
         LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
         string key = "test:key";
 
         // Act
-        TokenBucketRateLimiter limiter1 = pool.GetOrCreateLimiter(key, options);
-        TokenBucketRateLimiter limiter2 = pool.GetOrCreateLimiter(key, options);
+        TokenBucketRateLimiter limiter1 = provider.GetOrCreateLimiter(key, options);
+        TokenBucketRateLimiter limiter2 = provider.GetOrCreateLimiter(key, options);
 
         // Assert
         limiter1.Should().BeSameAs(limiter2, "Same key should return the same limiter instance");
@@ -49,7 +49,7 @@ public class RateLimiterPoolTests
     public async Task GetOrCreateLimiter_ConcurrentAccess_ReturnsSameLimiter()
     {
         // Arrange
-        RateLimiterPool pool = new();
+        RateLimiterProvider provider = new();
         LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
         string key = "test:key";
         const int concurrentTasks = 10;
@@ -58,7 +58,7 @@ public class RateLimiterPoolTests
         // Act
         for (int i = 0; i < concurrentTasks; i++)
         {
-            tasks[i] = Task.Run(() => pool.GetOrCreateLimiter(key, options));
+            tasks[i] = Task.Run(() => provider.GetOrCreateLimiter(key, options));
         }
         TokenBucketRateLimiter[] limiters = await Task.WhenAll(tasks);
 

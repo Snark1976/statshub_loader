@@ -1,31 +1,23 @@
 namespace StatsHubLoader.Domain.Interfaces;
 
 /// <summary>
-/// Defines a distributed lock mechanism for a specific lock key.
+/// Represents a distributed lock that can be acquired, extended, and released.
 /// </summary>
-public interface IDistributedLock : IAsyncDisposable
+public interface IDistributedLock : IAsyncDisposable, IDisposable
 {
     /// <summary>
     /// Attempts to acquire the lock.
     /// </summary>
-    /// <returns>True if the lock was acquired, false otherwise.</returns>
+    /// <returns>True if the lock was acquired; otherwise, false.</returns>
     Task<bool> AcquireAsync();
 
     /// <summary>
-    /// Checks if the lock is still held.
+    /// Extends the lock's expiration time.
     /// </summary>
-    /// <returns>True if the lock is held, false otherwise.</returns>
-    Task<bool> IsLockHeldAsync();
+    Task ExtendAsync();
 
     /// <summary>
-    /// Extends the lock periodically until stopped.
+    /// Releases the lock.
     /// </summary>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    Task ExtendLockAsync();
-
-    /// <summary>
-    /// Stops the lock extension process and releases the lock.
-    /// </summary>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    Task StopExtendingLockAsync();
+    Task ReleaseAsync();
 }

@@ -1,6 +1,6 @@
 using ClickHouse.Client.ADO;
 using StatsHubLoader.Application;
-using StatsHubLoader.Application.Subtasks.Wildberries;
+using StatsHubLoader.Application.Collectors.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Infrastructure.DataBase;

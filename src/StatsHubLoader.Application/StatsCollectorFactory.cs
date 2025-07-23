@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using StatsHubLoader.Application.Collectors.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Application.Subtasks.Wildberries;
 
 namespace StatsHubLoader.Application;
 

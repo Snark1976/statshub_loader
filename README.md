@@ -25,48 +25,63 @@ StatsHubLoader — это приложение для выгрузки данн�
 ```
 StatsHubLoader/
 ├── src/
-│   ├── StatsHubLoader.Domain/
-│   │   ├── DTO/                        # Например, объекты, получаемые от маркетплейсов. 
-│   │   ├── Entities/                   # Основные сущности, в том числе объекты ClickHouse
-│   │   │   └── SellerTask.cs           # Сущность для задач продавца
-│   │   └── Interfaces/
-│   │       ├── ICache.cs               # Интерфейс кэширования
-│   │       ├── IDistributedLock.cs     # Интерфейс распределённой блокировки
-│   │       ├── IDistributedLockFactory.cs # Фабрика блокировок
-│   │       ├── IMessageConsumer.cs     # Интерфейс потребителя сообщений
-│   │       ├── IRepository.cs          # Интерфейс репозитория
-│   │       ├── IStatsCollector.cs      # Интерфейс сборщика данных
-│   │       └── IStatsCollectorFactory.cs # Фабрика сборщиков
-│   ├── StatsHubLoader.Infrastructure/
-│   │   ├── ClickHouse/
-│   │   │   ├── ClickHouseConfiguration.cs # Настройки ClickHouse
-│   │   │   └── ClickHouseRepository.cs # Репозиторий для ClickHouse
-│   │   ├── Http/
-│   │   │   ├── CustomHttpHandler.cs    # Кастомный HTTP-обработчик
-│   │   │   └── WbApiClient.cs          # Клиент API Wildberries
-│   │   ├── RabbitMQ/
-│   │   │   ├── RabbitMqConfiguration.cs # Настройки RabbitMQ
-│   │   │   └── RabbitMqConsumer.cs     # Потребитель сообщений RabbitMQ
-│   │   ├── Redis/
-│   │   │   ├── RedisDistributedLockFactory.cs # Фабрика распределённых блокировок
-│   │   │   ├── DistributedLockViaRedis.cs # Блокировка через Redis
-│   │   │   ├── RedisCache.cs           # Кэш на основе Redis
-│   │   │   └── RedisConnectionFactory.cs # Фабрика подключений Redis
 │   ├── StatsHubLoader.Application/
 │   │   ├── Collectors/
-│   │   │   └── Wildberries/            # Сборщики данных Wildberries
-│   │   └── StatsCollectorFactory.cs    # Фабрика сборщиков данных
+│   │   │   └── Wildberries/                        # Сборщики данных Wildberries
+│   │   ├── DistributedLock.cs                      # Распределенная блокировка обработки селлеров
+│   │   ├── RedisDistributedLockFactory.cs          # Фабрика распределённых блокировок
+│   │   └── StatsCollectorFactory.cs                # Фабрика сборщиков данных
+│   ├── StatsHubLoader.Domain/
+│   │   ├── DTO/                                    # Например, объекты, получаемые от маркетплейсов. 
+│   │   ├── Entities/                               # Основные сущности, в том числе объекты ClickHouse
+│   │   │   └── SellerTask.cs                       # Сущность для задач продавца
+│   │   └── Interfaces/
+│   │       ├── ICache.cs                           # Интерфейс кэширования
+│   │       ├── IDistributedLock.cs                 # Интерфейс распределённой блокировки
+│   │       ├── IDistributedLockFactory.cs          # Фабрика блокировок
+│   │       ├── IMessageConsumer.cs                 # Интерфейс потребителя сообщений
+│   │       ├── IRateLimiterPool.cs                 # Интерфейс частоты запросов
+│   │       ├── IRepository.cs                      # Интерфейс репозитория
+│   │       ├── IStatsCollector.cs                  # Интерфейс сборщика данных
+│   │       └── IStatsCollectorFactory.cs           # Фабрика сборщиков
+│   ├── StatsHubLoader.Infrastructure/
+│   │   ├── DataBase/
+│   │   │   ├── Attributes                          # Атрибуты моделей Clichouse
+│   │   │   ├── Enums                               # Перечисления для репозитория Clickhous
+│   │   │   ├── ClickHouseQueryBuilder.cs           # Настройки ClickHouse
+│   │   │   └── ClickHouseRepository.cs             # Репозиторий для ClickHouse
+│   │   ├── DistributedCache/
+│   │   │   ├── RedisCache.cs                       # Кэш на основе Redis
+│   │   │   └── RedisConnectionFactory.cs           # Фабрика подключений Redis
+│   │   ├── Http/
+│   │   │   ├── ApiClients/                         # Клиенты доступа к внешним API
+│   │   │   ├── CustomHttpHandler.cs                # Кастомный HTTP-обработчик
+│   │   │   ├── CustomHttpHandlerConfiguration.cs
+│   │   │   ├── HttpMetrics.cs                      # Менеджер метрик HTTP-запросов
+│   │   │   ├── HttpRequestOptionsExtensions.cs     # Расширение стандартного HTTP-запроса
+│   │   │   ├── HttpServiceCollectionExtensions.cs  # Регистрация служб, связанных с HTTP-обработчиком
+│   │   │   ├── RateLimiterPool.cs                  # Ограничитель частоты HTTP-запросов
+│   │   │   └── ResiliencePipelineFactory.cs        # Политики повторений запросов при сбоях
+│   │   ├── MessagingQueue/
+│   │   │   ├── RabbitMqConfiguration.cs            # Настройки RabbitMQ
+│   │   │   └── RabbitMqConsumer.cs                 # Потребитель сообщений RabbitMQ
 │   └── StatsHubLoader.Worker/
-│       ├── Worker.cs                   # Логика воркера
-│       ├── WorkerConfiguration.cs      # Настройки воркера
-│       ├── Program.cs                  # Точка входа
-│       ├── appsettings.json            # Конфигурация для продакшена
-│       └── appsettings.Development.json # Конфигурация для разработки
-├── Dockerfile                          # Docker-образ приложения
-├── docker-compose.yml                  # Конфигурация для разработки
-├── docker-compose.prod.yml             # Переопределения для продакшена
-├── StatsHubLoader.sln                  # Файл решения
-├── README.md                           # Документация
+│       ├── Worker.cs                               # Логика воркера
+│       ├── WorkerConfiguration.cs                  # Настройки воркера
+│       ├── Program.cs                              # Точка входа
+│       ├── appsettings.json                        # Базовая конфигурация
+│       └── appsettings.Development.json            # Подстройка конфигурации под текущее окружение
+├── tests/
+│   └── StatsHubLoader.Tests/
+│       ├── Infrastructure/                         # Классы, необходимые для запуска тестов
+│       ├── IntegrationTests/                       # Тесты, использующие внение зависимости (напр., контейнеры)
+│       └── UnitTests/                              # Тесты без внешних зависимостей
+├── .env                                            # Подстройка конфигурации под запуск в контейнерах
+├── Dockerfile                                      # Docker-образ приложения
+├── docker-compose.yml                              # Конфигурация для разработки
+├── docker-compose.prod.yml                         # Переопределения для продакшена
+├── StatsHubLoader.sln                              # Файл решения
+└── README.md                                       # Документация
 ```
 
 ## Установка и настройка

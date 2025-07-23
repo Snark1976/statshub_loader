@@ -19,7 +19,7 @@ public static class HttpServiceCollectionExtensions
         services.AddSingleton<HttpMetrics>();
         services.AddTransient<CustomHttpHandler>();
         services.AddSingleton<ResiliencePipelineFactory>();
-        services.AddSingleton<IRateLimiterPool, RateLimiterPool>();
+        services.AddTransient<IRateLimiterProviderFactory, RateLimiterProviderFactory>();
 
         services.AddHttpClient("MarketplaceApiClient")
             .AddHttpMessageHandler<CustomHttpHandler>()
