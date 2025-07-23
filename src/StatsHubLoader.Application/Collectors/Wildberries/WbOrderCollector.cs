@@ -1,14 +1,14 @@
-using StatsHubLoader.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.Entities;
+using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Application.Subtasks.Wildberries;
+namespace StatsHubLoader.Application.Collectors.Wildberries;
 
 public class WbOrdersCollector(IRepository<WbOrder> repository, HttpClient httpClient, ILogger<WbOrdersCollector> logger)
     : IStatsCollector
 {
     private SellerTask _sellerTask = null!;
-    public async Task CollectAsync(SellerTask sellerTask, CancellationToken cancellationToken)
+    public async Task CollectAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider , CancellationToken cancellationToken)
     {
         _sellerTask = sellerTask;
         await CollectDataAsync(cancellationToken);

@@ -1,12 +1,11 @@
 using System.Reflection;
 using System.Text.Json;
-using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
+using StatsHubLoader.Tests.Infrastructure;
 using StatsHubLoader.Worker;
 using Xunit;
 using SWorker = StatsHubLoader.Worker.Worker;
@@ -29,27 +28,37 @@ public class WorkerTests
         _statsCollectorFactory = Substitute.For<IStatsCollectorFactory>();
         _distributedLockFactory = Substitute.For<IDistributedLockFactory>();
         _logger = Substitute.For<ILogger<SWorker>>();
+        IRateLimiterProvider rateLimiterProvider = Substitute.For<IRateLimiterProvider>();
+        IRateLimiterProviderFactory rateLimiterProviderFactory = Substitute.For<IRateLimiterProviderFactory>();
+        rateLimiterProviderFactory.CreateProvider().Returns(rateLimiterProvider);
+
         _worker = new SWorker(
-            MockWorkerConfiguration(), 
-            Substitute.For<IMessageConsumer>(), 
-            _statsCollectorFactory, 
-            _distributedLockFactory, 
+            CreateMockConfiguration(),
+            Substitute.For<IMessageConsumer>(),
+            _statsCollectorFactory,
+            _distributedLockFactory,
+            rateLimiterProviderFactory,
             _logger);
+
         _processMessageAsyncMethod = typeof(SWorker).GetMethod("ProcessMessageAsync", BindingFlags.NonPublic | BindingFlags.Instance)
-                                     ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
+            ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
     }
 
-    private static WorkerConfiguration MockWorkerConfiguration()
+    private static WorkerConfiguration CreateMockConfiguration()
     {
-        IConfiguration configuration = Substitute.For<IConfiguration>();
-        IConfigurationSection workerSection = Substitute.For<IConfigurationSection>();
-        workerSection.Value.Returns("2"); // MaxConcurrentWorkers
-        configuration.GetSection("Worker:MaxConcurrentWorkers").Returns(workerSection);
-        IConfigurationSection redisSection = Substitute.For<IConfigurationSection>();
-        redisSection.Value.Returns("60"); // DefaultProcessingTimeoutSeconds
-        configuration.GetSection("DistributedCache:DefaultProcessingTimeoutSeconds").Returns(redisSection);
-        WorkerConfiguration workerConfiguration = new(configuration);
-        return workerConfiguration;
+        Dictionary<string, string?> settings = new()
+        {
+            ["Worker:MaxConcurrentWorkers"] = "2",
+            ["Worker:SellerProcessingTimeoutSeconds"] = "1800",
+            ["Worker:BasicLockIntervalInSecond"] = "60",
+            ["Worker:LockExtensionIntervalInSeconds"] = "30"
+        };
+
+        IConfiguration config = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings)
+            .Build();
+
+        return new WorkerConfiguration(config);
     }
 
     private async Task InvokeProcessMessageAsync(string message)
@@ -58,113 +67,181 @@ public class WorkerTests
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_ValidMessage_DeserializesAndProcessesTask()
+    public async Task ProcessMessageAsync_AllCollectorsSucceed_LogsSuccess()
     {
         // Arrange
-        SellerTask task = new( Marketplace: "Wildberries", TaskType: "Base", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
         string message = JsonSerializer.Serialize(task);
         IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
-        IStatsCollector collector = Substitute.For<IStatsCollector>();
+        IStatsCollector collector1 = new TestCollector1();
+        IStatsCollector collector2 = new TestCollector2();
 
         _distributedLockFactory
-            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(30))
+            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
             .Returns(distributedLock);
+
         distributedLock.AcquireAsync().Returns(Task.FromResult(true));
-        distributedLock.IsLockHeldAsync().Returns(Task.FromResult(true));
-        distributedLock.ExtendLockAsync().Returns(Task.CompletedTask);
-        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector]);
-        collector.CollectAsync(task).Returns(Task.CompletedTask);
+        distributedLock.ExtendAsync().Returns(Task.CompletedTask);
+        distributedLock.DisposeAsync().Returns(ValueTask.CompletedTask);
+
+        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector1, collector2]);
 
         // Act
         await InvokeProcessMessageAsync(message);
 
         // Assert
-        _statsCollectorFactory.Received(1).CreateCollectors(task.Marketplace, task.TaskType);
-        await collector.Received(1).CollectAsync(task);
-        await distributedLock.Received(1).AcquireAsync();
-        await distributedLock.Received(1).ExtendLockAsync();
-        await distributedLock.Received(1).StopExtendingLockAsync();
+        await distributedLock.Received(1).DisposeAsync();
+
+        _logger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Successfully processed collector TestCollector1")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+
+        _logger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Successfully processed collector TestCollector2")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+
+        _logger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Task processing completed") 
+                                && o.ToString()!.Contains("2 of 2 collectors succeeded")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_InvalidMessage_LogsErrorAndReturns()
+    public async Task ProcessMessageAsync_SomeCollectorsFail_LogsErrorsAndContinues()
     {
         // Arrange
-        const string invalidMessage = "invalid json";
-        _logger.ClearReceivedCalls();
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+        string message = JsonSerializer.Serialize(task);
+        IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
+        IStatsCollector collector1 = new TestCollector1();
+        IStatsCollector collector2 = new TestCollector2(shouldFail: true, new InvalidOperationException("TestCollector2 failed"));
+
+        _distributedLockFactory
+            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
+            .Returns(distributedLock);
+
+        distributedLock.AcquireAsync().Returns(Task.FromResult(true));
+        distributedLock.ExtendAsync().Returns(Task.CompletedTask);
+        distributedLock.DisposeAsync().Returns(ValueTask.CompletedTask);
+
+        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector1, collector2]);
 
         // Act
-        await InvokeProcessMessageAsync(invalidMessage);
+        await InvokeProcessMessageAsync(message);
 
         // Assert
+        await distributedLock.Received(1).DisposeAsync();
+
+        _logger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Successfully processed collector TestCollector1")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+
         _logger.Received(1).Log(
             LogLevel.Error,
             Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("Invalid JSON format")),
-            Arg.Any<JsonException>(),
-            Arg.Any<Func<object, Exception, string>>()!);
-        _statsCollectorFactory.DidNotReceive().CreateCollectors(Arg.Any<string>(), Arg.Any<string>());
-        _distributedLockFactory.DidNotReceive().CreateLock(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<TimeSpan>());
-    }
+            Arg.Is<object>(o => o.ToString()!.Contains("Error processing collector TestCollector2")),
+            Arg.Is<InvalidOperationException>(e => e.Message == "TestCollector2 failed"),
+            Arg.Any<Func<object, Exception?, string>>());
 
-    [Fact]
-    public async Task ProcessMessageAsync_LockNotAcquired_LogsWarningAndReturns()
-    {
-        // Arrange
-        SellerTask task = new( Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null );
-        string message = JsonSerializer.Serialize(task);
-        IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
-        distributedLock.AcquireAsync().Returns(Task.FromResult(false));
-
-        _distributedLockFactory
-            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(30))
-            .Returns(distributedLock);
-        _logger.ClearReceivedCalls();
-
-        // Act
-        await InvokeProcessMessageAsync(message);
-
-        // Assert
         _logger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("Task already being processed")),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception, string>>()!);
-        _statsCollectorFactory.DidNotReceive().CreateCollectors(Arg.Any<string>(), Arg.Any<string>());
+            Arg.Is<object>(o => o.ToString()!.Contains("Task processing completed") 
+                                && o.ToString()!.Contains("1 of 2 collectors succeeded") 
+                                && o.ToString()!.Contains("TestCollector2 (TestCollector2 failed)")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_CollectorThrowsException_LogsErrorAndReThrows()
+    public async Task ProcessMessageAsync_AllCollectorsFail_LogsAllErrors()
     {
         // Arrange
-        SellerTask task = new( Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null );
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
         string message = JsonSerializer.Serialize(task);
         IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
-        IStatsCollector collector = Substitute.For<IStatsCollector>();
+        IStatsCollector collector1 = new TestCollector1(shouldFail: true, new InvalidOperationException("TestCollector1 failed"));
+        IStatsCollector collector2 = new TestCollector2(shouldFail: true, new InvalidOperationException("TestCollector2 failed"));
 
         _distributedLockFactory
-            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(30))
+            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
             .Returns(distributedLock);
+
         distributedLock.AcquireAsync().Returns(Task.FromResult(true));
-        distributedLock.IsLockHeldAsync().Returns(Task.FromResult(true));
-        distributedLock.ExtendLockAsync().Returns(Task.CompletedTask);
-        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector]);
-        collector.CollectAsync(task).ThrowsAsync(new HttpRequestException("API error"));
-        _logger.ClearReceivedCalls();
+        distributedLock.ExtendAsync().Returns(Task.CompletedTask);
+        distributedLock.DisposeAsync().Returns(ValueTask.CompletedTask);
+
+        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector1, collector2]);
 
         // Act
-        Func<Task> act = async () => await InvokeProcessMessageAsync(message);
+        await InvokeProcessMessageAsync(message);
 
         // Assert
-        await act.Should().ThrowAsync<HttpRequestException>()
-            .WithMessage("API error");
+        await distributedLock.Received(1).DisposeAsync();
+
         _logger.Received(1).Log(
             LogLevel.Error,
             Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("Error processing collectors")),
-            Arg.Is<HttpRequestException>(ex => ex.Message == "API error"),
-            Arg.Any<Func<object, Exception, string>>()!);
-        await distributedLock.Received(1).StopExtendingLockAsync();
+            Arg.Is<object>(o => o.ToString()!.Contains("Error processing collector TestCollector1")),
+            Arg.Is<InvalidOperationException>(e => e.Message == "TestCollector1 failed"),
+            Arg.Any<Func<object, Exception?, string>>());
+
+        _logger.Received(1).Log(
+            LogLevel.Error,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Error processing collector TestCollector2")),
+            Arg.Is<InvalidOperationException>(e => e.Message == "TestCollector2 failed"),
+            Arg.Any<Func<object, Exception?, string>>());
+
+        _logger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Task processing completed") 
+                                && o.ToString()!.Contains("0 of 2 collectors succeeded") 
+                                && o.ToString()!.Contains("TestCollector1 (TestCollector1 failed)") 
+                                && o.ToString()!.Contains("TestCollector2 (TestCollector2 failed)")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_NoCollectors_ThrowsAndLogsError()
+    {
+        // Arrange
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+        string message = JsonSerializer.Serialize(task);
+        IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
+
+        _distributedLockFactory
+            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
+            .Returns(distributedLock);
+
+        distributedLock.AcquireAsync().Returns(Task.FromResult(true));
+        distributedLock.ExtendAsync().Returns(Task.CompletedTask);
+        distributedLock.DisposeAsync().Returns(ValueTask.CompletedTask);
+
+        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([]);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => InvokeProcessMessageAsync(message));
+
+        _logger.Received(1).Log(
+            LogLevel.Error,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("No collectors found for Marketplace")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 }

@@ -4,31 +4,31 @@ using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
 using DotNet.Testcontainers.Containers;
 using StatsHubLoader.Tests.Infrastructure;
+using Xunit.Abstractions;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
 /// Tests the setup of Testcontainers for DataBase, MessagingQueue, and DistributedCache.
 /// </summary>
-public class ContainerSetupTests
+public class ContainerSetupTests(RedisFixture redis, RabbitMqFixture rabbitMq, ClickHouseFixture clickHouse):
+    IClassFixture<RedisFixture>, 
+    IClassFixture<RabbitMqFixture>,
+    IClassFixture<ClickHouseFixture>
 {
     [Fact]
-    public async Task Containers_ShouldStartSuccessfully()
+    public void Containers_ShouldStartSuccessfully()
     {
         // Arrange
-        (ClickHouseContainer clickHouse, RabbitMqContainer rabbitMq, RedisContainer redis) = await TestContainersSetup.StartContainersAsync();
 
         // Act
-        bool clickHouseRunning = clickHouse.State == TestcontainersStates.Running;
-        bool rabbitMqRunning = rabbitMq.State == TestcontainersStates.Running;
-        bool redisRunning = redis.State == TestcontainersStates.Running;
+        bool clickHouseRunning = clickHouse.Container.State == TestcontainersStates.Running;
+        bool rabbitMqRunning = rabbitMq.Container.State == TestcontainersStates.Running;
+        bool redisRunning = redis.Container.State == TestcontainersStates.Running;
 
         // Assert
         Assert.True(clickHouseRunning, "DataBase container should be running.");
         Assert.True(rabbitMqRunning, "MessagingQueue container should be running.");
         Assert.True(redisRunning, "DistributedCache container should be running.");
-
-        // Cleanup
-        await TestContainersSetup.DisposeContainersAsync((clickHouse, rabbitMq, redis));
     }
 }

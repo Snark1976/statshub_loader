@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace StatsHubLoader.Domain.Entities;
 
 public record SellerTask(
-    string Marketplace,
-    string TaskType,
-    Guid SellerId,
-    string ApiKey,
+    [property: JsonRequired] string Marketplace,
+    [property: JsonRequired] string TaskType,
+    [property: JsonRequired] Guid SellerId,
+    [property: JsonRequired] string ApiKey,
     string? Metadata
-    );
+);

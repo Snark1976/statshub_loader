@@ -1,4 +1,4 @@
-// src/StatsHubLoader.Infrastructure/Http/RateLimiterPool.cs
+// src/StatsHubLoader.Infrastructure/Http/RateLimiterProvider.cs
 using System.Collections.Concurrent;
 using System.Threading.RateLimiting;
 using StatsHubLoader.Domain.Interfaces;
@@ -9,7 +9,7 @@ namespace StatsHubLoader.Infrastructure.Http;
 /// Manages a pool of rate limiters for HTTP requests, keyed by an external key.
 /// Limiters are created dynamically using provided options.
 /// </summary>
-public sealed class RateLimiterPool : IRateLimiterPool
+public sealed class RateLimiterProvider : IRateLimiterProvider
 {
     private readonly ConcurrentDictionary<string, TokenBucketRateLimiter> _limiterPool = [];
 

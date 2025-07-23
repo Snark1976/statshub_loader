@@ -10,14 +10,14 @@ using Xunit;
 
 namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
 {
-    public class ClickHouseRepositoryIntegrationTests : IDisposable
+    public class ClickHouseRepositoryIntegrationTests : IClassFixture<ClickHouseFixture>, IDisposable
     {
         private readonly ClickHouseConnection _connection;
         private readonly ClickHouseRepository<TestEntity> _repository;
 
-        public ClickHouseRepositoryIntegrationTests()
+        public ClickHouseRepositoryIntegrationTests(ClickHouseFixture  clickHouseFixture)
         {
-            (ClickHouseContainer clickHouseContainer, _, _) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
+            ClickHouseContainer clickHouseContainer = clickHouseFixture.Container;
 
             WaitUntilClickHouseIsReady(clickHouseContainer).GetAwaiter().GetResult();
 

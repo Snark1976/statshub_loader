@@ -4,8 +4,5 @@ namespace StatsHubLoader.Domain.Interfaces;
 
 public interface IStatsCollector
 {
-    Task CollectAsync(SellerTask sellerTask, CancellationToken cancellationToken = default);
-    protected Task CollectDataAsync(CancellationToken cancellationToken = default);
-    protected Task ProcessDataAsync(CancellationToken cancellationToken = default);
-    protected Task SaveToDatabaseAsync(CancellationToken cancellationToken = default);
+    Task CollectAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken = default);
 }

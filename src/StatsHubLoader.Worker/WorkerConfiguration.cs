@@ -23,7 +23,20 @@ public class WorkerConfiguration
     public int MaxConcurrentWorkers => _configuration.GetSection("Worker:MaxConcurrentWorkers").Get<int>();
 
     /// <summary>
-    /// Gets the default processing timeout in seconds.
+    /// Seller processing timeout.
     /// </summary>
-    public int DefaultProcessingTimeoutSeconds => _configuration.GetSection("DistributedCache:DefaultProcessingTimeoutSeconds").Get<int>();
+    public TimeSpan SellerProcessingTimeout => 
+        TimeSpan.FromSeconds(_configuration.GetSection("Worker:SellerProcessingTimeoutSeconds").Get<int>());
+    
+    /// <summary>
+    /// Seller processing lock base interval.
+    /// </summary>
+    public TimeSpan BasicLockInterval => 
+        TimeSpan.FromSeconds(_configuration.GetSection("Worker:BasicLockIntervalInSecond").Get<int>());
+    
+    /// <summary>
+    /// Seller processing lock extension interval in seconds.
+    /// </summary>
+    public TimeSpan LockExtensionInterval => 
+        TimeSpan.FromSeconds(_configuration.GetSection("Worker:LockExtensionIntervalInSeconds").Get<int>());
 }

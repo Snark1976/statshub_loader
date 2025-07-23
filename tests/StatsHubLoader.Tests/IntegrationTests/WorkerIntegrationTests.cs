@@ -1,36 +1,30 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
-using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using RabbitMQ.Client;
-using StatsHubLoader.Application;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.MessagingQueue;
 using StatsHubLoader.Tests.Infrastructure;
 using StatsHubLoader.Worker;
-using Testcontainers.ClickHouse;
 using Testcontainers.RabbitMq;
-using Testcontainers.Redis;
 using Xunit;
 using Xunit.Abstractions;
+using RabbitMQ.Client.Exceptions;
 using RabbitMqConfiguration = StatsHubLoader.Infrastructure.MessagingQueue.RabbitMqConfiguration;
 using SWorker = StatsHubLoader.Worker.Worker;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
-/// Integration tests for the Worker class, verifying interaction with MessagingQueue, DataBase, and DistributedCache.
+/// Integration tests for the Worker class, verifying interaction with RabbitMQ queue and handling of valid/invalid tasks.
 /// </summary>
-public class WorkerIntegrationTests : IAsyncLifetime
+public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixture>
 {
-    private readonly ClickHouseContainer _clickHouseContainer;
     private readonly RabbitMqContainer _rabbitMqContainer;
-    private readonly RedisContainer _redisContainer;
     private readonly SWorker _worker;
     private readonly IMessageConsumer _messageConsumer;
     private readonly RabbitMqTestPublisher _publisher;
@@ -38,58 +32,34 @@ public class WorkerIntegrationTests : IAsyncLifetime
     private readonly ILogger<WorkerIntegrationTests> _logger;
     private readonly ILogger<SWorker> _workerLogger;
     private readonly IDistributedLockFactory _distributedLockFactory;
-    private readonly IRepository<WbOrder> _repository;
+    private readonly IRateLimiterProviderFactory _rateLimiterProviderFactory;
     private readonly MethodInfo _processMessageAsyncMethod;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkerIntegrationTests"/> class.
     /// </summary>
-    public WorkerIntegrationTests(ITestOutputHelper outputHelper)
+    public WorkerIntegrationTests(ITestOutputHelper outputHelper, RabbitMqFixture rabbitMqFixture)
     {
-        // Initialize logger with xUnit output
         ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddXunit(outputHelper).SetMinimumLevel(LogLevel.Debug));
         _logger = loggerFactory.CreateLogger<WorkerIntegrationTests>();
         _workerLogger = Substitute.For<ILogger<SWorker>>();
+        _rabbitMqContainer = rabbitMqFixture.Container;
 
-        _logger.LogInformation("Initializing containers...");
-        try
-        {
-            // Initialize containers using TestContainersSetup
-            (_clickHouseContainer, _rabbitMqContainer, _redisContainer) = TestContainersSetup.StartContainersAsync().GetAwaiter().GetResult();
-            // Ensure MessagingQueue container is ready
-            _logger.LogInformation("Verifying MessagingQueue container readiness...");
-            string? connectionString = _rabbitMqContainer.GetConnectionString();
-            _logger.LogInformation("MessagingQueue connection string: {ConnectionString}", connectionString);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to initialize containers.");
-            throw new InvalidOperationException("Failed to initialize test containers.", ex);
-        }
-
-        // Initialize services
-        _logger.LogInformation("Initializing services...");
         ServiceCollection services = new();
         IConfiguration configuration = ConfigureMockConfiguration();
         services.AddSingleton<WorkerConfiguration>(_ => new WorkerConfiguration(configuration));
         services.AddSingleton<ILogger<SWorker>>(_ => _workerLogger);
         services.AddSingleton<ILogger<RabbitMqConsumer>>(_ => loggerFactory.CreateLogger<RabbitMqConsumer>());
         services.AddSingleton<ILogger<RabbitMqTestPublisher>>(_ => loggerFactory.CreateLogger<RabbitMqTestPublisher>());
-        services.AddSingleton<ILogger<DistributedLock>>(_ => loggerFactory.CreateLogger<DistributedLock>());
 
-        // Setup IStatsCollectorFactory
-        IStatsCollector? collector = Substitute.For<IStatsCollector>();
-        collector.CollectAsync(Arg.Any<SellerTask>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
-        IStatsCollectorFactory? factory = Substitute.For<IStatsCollectorFactory>();
-        services.AddSingleton<IStatsCollectorFactory>(_ => factory);
+        _statsCollectorFactory = Substitute.For<IStatsCollectorFactory>();
+        services.AddSingleton<IStatsCollectorFactory>(_ => _statsCollectorFactory);
 
-        // Setup IDistributedLockFactory mock
         _distributedLockFactory = Substitute.For<IDistributedLockFactory>();
         services.AddSingleton<IDistributedLockFactory>(_ => _distributedLockFactory);
 
-        // Setup IRepository<WbOrder> mock
-        _repository = Substitute.For<IRepository<WbOrder>>();
-        services.AddSingleton<IRepository<WbOrder>>(_ => _repository);
+        _rateLimiterProviderFactory = Substitute.For<IRateLimiterProviderFactory>();
+        services.AddSingleton<IRateLimiterProviderFactory>(_ => _rateLimiterProviderFactory);
 
         services.AddSingleton<RabbitMqConfiguration>(_ => new RabbitMqConfiguration(configuration));
         services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
@@ -99,7 +69,6 @@ public class WorkerIntegrationTests : IAsyncLifetime
             loggerFactory.CreateLogger<RabbitMqTestPublisher>()));
         services.AddSingleton<SWorker>();
 
-        // Build real IServiceProvider
         IServiceProvider serviceProvider = services.BuildServiceProvider();
 
         _worker = serviceProvider.GetService<SWorker>() ?? throw new InvalidOperationException("Failed to resolve SWorker from service provider.");
@@ -107,17 +76,13 @@ public class WorkerIntegrationTests : IAsyncLifetime
         _publisher = serviceProvider.GetService<RabbitMqTestPublisher>() ?? throw new InvalidOperationException("Failed to resolve RabbitMqTestPublisher from service provider.");
         _statsCollectorFactory = serviceProvider.GetService<IStatsCollectorFactory>() ?? throw new InvalidOperationException("Failed to resolve IStatsCollectorFactory from service provider.");
         _distributedLockFactory = serviceProvider.GetService<IDistributedLockFactory>() ?? throw new InvalidOperationException("Failed to resolve IDistributedLockFactory from service provider.");
+        _rateLimiterProviderFactory = serviceProvider.GetService<IRateLimiterProviderFactory>() ?? throw new InvalidOperationException("Failed to resolve IRateLimiterProviderFactory from service provider.");
 
         _processMessageAsyncMethod = typeof(SWorker)
-                                         .GetMethod("ProcessMessageAsync", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(string)], null)
-                                     ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
-
-        _logger.LogInformation("Services initialized successfully. Worker instance: {WorkerType}", _worker.GetType().FullName);
+            .GetMethod("ProcessMessageAsync", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(string)], null)
+            ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
     }
 
-    /// <summary>
-    /// Configures IConfiguration using a JSON string for MessagingQueue, DistributedCache, and Worker settings.
-    /// </summary>
     private IConfiguration ConfigureMockConfiguration()
     {
         string host = _rabbitMqContainer.Hostname;
@@ -126,136 +91,88 @@ public class WorkerIntegrationTests : IAsyncLifetime
         string password = "guest";
         string queueName = "test-queue";
 
-        // Create JSON configuration string
         string jsonConfig = $$"""
-                              {
-                                  "Worker": {
-                                      "MaxConcurrentWorkers": "2",
-                                      "DefaultProcessingTimeoutSeconds": "60"
-                                  },
-                                  "DistributedCache": {
-                                      "DefaultProcessingTimeoutSeconds": "60"
-                                  },
-                                  "RabbitMQ": {
-                                      "Host": "{{host}}",
-                                      "Port": "{{port}}",
-                                      "UserName": "{{userName}}",
-                                      "Password": "{{password}}",
-                                      "QueueName": "{{queueName}}"
-                                  }
-                              }
-                              """;
+            {
+                "Worker": {
+                    "MaxConcurrentWorkers": "5",
+                    "SellerProcessingTimeoutSeconds": "1800",
+                    "BasicLockIntervalInSecond": "60",
+                    "LockExtensionIntervalInSeconds": "30"
+                },
+                "RabbitMQ": {
+                    "Host": "{{host}}",
+                    "Port": "{{port}}",
+                    "UserName": "{{userName}}",
+                    "Password": "{{password}}",
+                    "QueueName": "{{queueName}}"
+                }
+            }
+            """;
 
-        // Build configuration using MemoryConfigurationProvider
-        IConfiguration configuration = new ConfigurationBuilder()
+        return new ConfigurationBuilder()
             .AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(jsonConfig)))
             .Build();
-
-        // Log configuration values for debugging
-        _logger.LogInformation("Configuration values: Host={Host}, Port={Port}, UserName={UserName}, Password={Password}, QueueName={QueueName}",
-            host, port, userName, password, queueName);
-
-        return configuration;
     }
 
-    /// <summary>
-    /// Sets up the MessagingQueue queue for testing.
-    /// </summary>
     private async Task SetupRabbitMqQueue(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Setting up MessagingQueue queue...");
-        await using IConnection connection = await new ConnectionFactory
+        try
         {
-            Uri = new Uri(_rabbitMqContainer.GetConnectionString())
-        }.CreateConnectionAsync(cancellationToken);
-        await using IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
-        await channel.QueueDeclareAsync(
-            queue: "test-queue",
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: null,
-            cancellationToken: cancellationToken
-        );
-        _logger.LogInformation("MessagingQueue queue 'test-queue' created successfully.");
+            await using IConnection connection = await new ConnectionFactory
+            {
+                Uri = new Uri(_rabbitMqContainer.GetConnectionString())
+            }.CreateConnectionAsync(cancellationToken);
+            await using IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+            await channel.QueueDeclareAsync(
+                queue: "test-queue",
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                arguments: null,
+                cancellationToken: cancellationToken
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to setup RabbitMQ queue 'test-queue'.");
+            throw;
+        }
     }
 
     [Fact]
-    [SuppressMessage("ReSharper", "PossibleMultipleEnumeration")]
-    public async Task ProcessMessageAsync_ReceivesTaskAndSavesToClickHouse()
+    public async Task ProcessMessageAsync_ReceivesValidTaskAndProcessesSuccessfully()
     {
-        _logger.LogInformation("Starting test ProcessMessageAsync_ReceivesTaskAndSavesToClickHouse...");
         // Arrange
-        SellerTask task = new(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key123", null);
         string message = JsonSerializer.Serialize(task);
 
-        // Setup distributed lock
-        IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
+        IDistributedLock distributedLock = Substitute.For<IDistributedLock>();
         distributedLock.AcquireAsync().Returns(Task.FromResult(true));
-        distributedLock.IsLockHeldAsync().Returns(Task.FromResult(true));
-        distributedLock.ExtendLockAsync().Returns(Task.CompletedTask);
-        distributedLock.StopExtendingLockAsync().Returns(Task.CompletedTask);
+        distributedLock.ExtendAsync().Returns(Task.CompletedTask);
+        distributedLock.DisposeAsync().Returns(ValueTask.CompletedTask);
         _distributedLockFactory
-            .CreateLock(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<TimeSpan>())
+            .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", Arg.Any<TimeSpan>())
             .Returns(distributedLock);
-        _logger.LogInformation("Distributed lock configured for lock key: lock:{Marketplace}:{SellerId}", task.Marketplace, task.SellerId);
 
-        List<WbOrder> savedOrders = [];
-        bool collectAsyncCalled = false;
-        _repository.AddRangeAsync(Arg.Do<ICollection<WbOrder>>(orders =>
-        {
-            List<WbOrder> orderList = orders.ToList();
-            _logger.LogInformation("AddRangeAsync called with {OrderCount} orders: Srid={Srid}, SellerId={SellerId}, TotalPrice={TotalPrice}",
-                orderList.Count, orderList.FirstOrDefault()?.Srid, orderList.FirstOrDefault()?.SellerId, orderList.FirstOrDefault()?.TotalPrice);
-            savedOrders.AddRange(orderList);
-        }), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        IRateLimiterProvider rateLimiterProvider = Substitute.For<IRateLimiterProvider>();
+        _rateLimiterProviderFactory.CreateProvider().Returns(rateLimiterProvider);
 
-        IStatsCollector? collector = Substitute.For<IStatsCollector>();
-        WbOrder order = new()
-        {
-            Srid = "order1",
-            SellerId = task.SellerId.ToString(),
-            TotalPrice = 100.0m,
-            Date = DateTime.UtcNow,
-            LastChangeDate = DateTime.UtcNow,
-            WarehouseId = "wh1",
-            OblastOkrugName = "Oblast1",
-            RegionName = "Region1",
-            SupplierArticle = "art1",
-            Barcode = "barcode1",
-            IsSupply = false,
-            IsRealization = true,
-            DiscountPercent = 10,
-            Spp = 5,
-            FinishedPrice = 90.0m,
-            PriceWithDisc = 90.0m,
-            IsCancel = false,
-            CancelDate = DateTime.MinValue
-        };
-        collector.CollectAsync(task, Arg.Any<CancellationToken>()).Returns(async callInfo =>
-        {
-            _logger.LogInformation("CollectAsync called for task: {Marketplace}, {SellerId}, {TaskType}", task.Marketplace, task.SellerId, task.TaskType);
-            collectAsyncCalled = true;
-            await _repository.AddRangeAsync([order], callInfo.Arg<CancellationToken>());
-        });
-        _statsCollectorFactory.CreateCollectors(Arg.Is(task.Marketplace), Arg.Is(task.TaskType)).Returns([collector]);
-        _logger.LogInformation("StatsCollectorFactory configured for Marketplace: {Marketplace}, TaskType: {TaskType}", task.Marketplace, task.TaskType);
+        IStatsCollector collector = new TestCollector1();
+        _statsCollectorFactory.CreateCollectors(task.Marketplace, task.TaskType).Returns([collector]);
 
-        // Start consuming messages
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        TaskCompletionSource<bool> messageProcessed = new();
         Task consumeTask = _messageConsumer.StartConsumingAsync(async msg =>
         {
             await InvokeProcessMessageAsync(msg);
+            messageProcessed.SetResult(true);
         }, cts.Token);
 
-        // Publish message
-        _logger.LogInformation("Publishing message to MessagingQueue...");
-        await _publisher.PublishAsync(message, cts.Token);
-
-        // Wait to allow message processing
-        await Task.Delay(3000, cts.Token);
-
         // Act
+        await _publisher.PublishAsync(message, cts.Token);
+        await Task.WhenAny(messageProcessed.Task, Task.Delay(TimeSpan.FromSeconds(10), cts.Token));
+
+        // Assert
         await cts.CancelAsync();
         try
         {
@@ -263,99 +180,97 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Consume task completed with exception: {ExceptionType}, Message: {Message}", 
-                ex.GetType().FullName, ex.Message);
+            _logger.LogWarning(ex, "Consume task completed with exception: {ExceptionType}, Message: {Message}", ex.GetType().Name, ex.Message);
         }
 
-        // Assert
-        collectAsyncCalled.Should().BeTrue("CollectAsync should have been called.");
-        await _repository.Received(1).AddRangeAsync(Arg.Is<ICollection<WbOrder>>(orders =>
-            orders.Count() == 1 &&
-            orders.First().Srid == "order1" &&
-            orders.First().SellerId == task.SellerId.ToString() &&
-            orders.First().TotalPrice == 100.0m
-        ), Arg.Any<CancellationToken>());
-        savedOrders.Should().HaveCount(1);
-        savedOrders[0].Srid.Should().Be("order1");
-        savedOrders[0].SellerId.Should().Be(task.SellerId.ToString());
-        savedOrders[0].TotalPrice.Should().Be(100.0m);
-        _logger.LogInformation("Test ProcessMessageAsync_ReceivesTaskAndSavesToClickHouse completed successfully.");
+        await distributedLock.Received(1).DisposeAsync();
+        _workerLogger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Successfully processed collector TestCollector1")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+        _workerLogger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Task processing completed") &&
+                               o.ToString()!.Contains("1 of 1 collectors succeeded")),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_CollectorThrowsException_LogsErrorAndReThrows()
+    public async Task ProcessMessageAsync_InvalidTask_LogsError()
     {
-        _logger.LogInformation("Starting test ProcessMessageAsync_CollectorThrowsException_LogsErrorAndReThrows...");
         // Arrange
-        SellerTask task = new(Marketplace: "Wildberries", TaskType: "Orders", SellerId: Guid.NewGuid(), ApiKey: "key123", Metadata: null);
-        string message = JsonSerializer.Serialize(task);
-        IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
-        IStatsCollector? collector = Substitute.For<IStatsCollector>();
+        string invalidMessage = "{}"; // Некорректный JSON (пустой объект)
 
-        _logger.LogInformation("Configuring distributed lock...");
-        distributedLock.AcquireAsync().Returns(Task.FromResult(true));
-        distributedLock.IsLockHeldAsync().Returns(Task.FromResult(true));
-        distributedLock.ExtendLockAsync().Returns(Task.CompletedTask);
-        distributedLock.StopExtendingLockAsync().Returns(Task.CompletedTask);
-        _distributedLockFactory
-            .CreateLock(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<TimeSpan>())
-            .Returns(distributedLock);
-        _logger.LogInformation("Distributed lock configured for lock key: lock:{Marketplace}:{SellerId}", task.Marketplace, task.SellerId);
-
-        _statsCollectorFactory.CreateCollectors(Arg.Is(task.Marketplace), Arg.Is(task.TaskType)).Returns([collector]);
-        _logger.LogInformation("StatsCollectorFactory configured for Marketplace: {Marketplace}, TaskType: {TaskType}", task.Marketplace, task.TaskType);
-
-        // Configure collector to throw exception
-        _logger.LogInformation("Configuring collector to throw HttpRequestException...");
-        bool collectAsyncCalled = false;
-        collector.When(statsCollector => statsCollector.CollectAsync(task, Arg.Any<CancellationToken>()))
-            .Do(_ =>
-            {
-                _logger.LogInformation("CollectAsync called for task: {Marketplace}, {SellerId}, {TaskType}", task.Marketplace, task.SellerId, task.TaskType);
-                collectAsyncCalled = true;
-                throw new HttpRequestException("API error");
-            });
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        TaskCompletionSource<bool> messageProcessed = new();
+        Task consumeTask = _messageConsumer.StartConsumingAsync(async msg =>
+        {
+            await InvokeProcessMessageAsync(msg);
+            messageProcessed.SetResult(true);
+        }, cts.Token);
 
         // Act
-        Exception? caughtException = null;
+        await _publisher.PublishAsync(invalidMessage, cts.Token);
+        await Task.WhenAny(messageProcessed.Task, Task.Delay(TimeSpan.FromSeconds(10), cts.Token));
+
+        // Assert
+        await cts.CancelAsync();
         try
         {
-            await InvokeProcessMessageAsync(message);
+            await consumeTask;
         }
         catch (Exception ex)
         {
-            caughtException = ex;
-            _logger.LogWarning(ex, "Caught exception: {ExceptionType}, Message: {Message}", ex.GetType().FullName, ex.Message);
+            _logger.LogWarning(ex, "Consume task completed with exception: {ExceptionType}, Message: {Message}", ex.GetType().Name, ex.Message);
         }
 
-        // Assert
-        collectAsyncCalled.Should().BeTrue("CollectAsync should have been called.");
-        caughtException.Should().NotBeNull("An exception should have been thrown.");
-        caughtException.Should().BeOfType<HttpRequestException>("because a single collector throws HttpRequestException directly")
-            .Which.Message.Should().Be("API error");
-        await distributedLock.Received(1).StopExtendingLockAsync();
+        _distributedLockFactory.DidNotReceive().CreateLock(Arg.Any<string>(), Arg.Any<TimeSpan>());
+        _rateLimiterProviderFactory.DidNotReceive().CreateProvider();
         _workerLogger.Received(1).Log(
             LogLevel.Error,
             Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("Error processing task")),
-            Arg.Is<HttpRequestException>(ex => ex.Message == "API error"),
+            Arg.Is<object>(o => o.ToString()!.Contains("Invalid JSON format in message")),
+            Arg.Is<JsonException>(e => e.Message.Contains("JSON deserialization for type 'StatsHubLoader.Domain.Entities.SellerTask' was missing")),
             Arg.Any<Func<object, Exception?, string>>());
-        _logger.LogInformation("Test ProcessMessageAsync_CollectorThrowsException_LogsErrorAndReThrows completed successfully.");
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_RabbitMqConnectionFails_LogsError()
+    {
+        // Arrange
+        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key123", null);
+        string message = JsonSerializer.Serialize(task);
+
+        ILogger<RabbitMqTestPublisher> publisherLogger = Substitute.For<ILogger<RabbitMqTestPublisher>>();
+        RabbitMqTestPublisher invalidPublisher = new(
+            "amqp://guest:guest@localhost:9999/", // Неверный порт
+            "test-queue",
+            publisherLogger);
+
+        // Act
+        await Assert.ThrowsAsync<BrokerUnreachableException>(() => invalidPublisher.PublishAsync(message));
+
+        // Assert
+        publisherLogger.Received(1).Log(
+            LogLevel.Error,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(o => o.ToString()!.Contains("Error publishing message to queue: test-queue")),
+            Arg.Is<BrokerUnreachableException>(ex => ex.Message.Contains("None of the specified endpoints were reachable")),
+            Arg.Any<Func<object, Exception?, string>>());
+        _workerLogger.DidNotReceive().Log(
+            Arg.Any<LogLevel>(),
+            Arg.Any<EventId>(),
+            Arg.Any<object>(),
+            Arg.Any<Exception>(),
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     private async Task InvokeProcessMessageAsync(string message)
     {
-        _logger.LogInformation("Invoking ProcessMessageAsync with message: {Message}", message);
-        if (_worker == null)
-        {
-            _logger.LogError("Worker instance is null.");
-            throw new InvalidOperationException("Worker instance is null.");
-        }
-        if (_processMessageAsyncMethod == null)
-        {
-            _logger.LogError("ProcessMessageAsync method is null.");
-            throw new InvalidOperationException("ProcessMessageAsync method is null.");
-        }
         try
         {
             object? result = _processMessageAsyncMethod.Invoke(_worker, [message]);
@@ -371,8 +286,8 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }
         catch (TargetInvocationException ex) when (ex.InnerException != null)
         {
-            _logger.LogWarning(ex.InnerException, "TargetInvocationException caught with inner exception: {InnerType}, Message: {InnerMessage}",
-                ex.InnerException.GetType().FullName, ex.InnerException.Message);
+            _logger.LogError(ex.InnerException, "TargetInvocationException caught with inner exception: {InnerType}, Message: {InnerMessage}",
+                ex.InnerException.GetType().Name, ex.InnerException.Message);
             throw ex.InnerException;
         }
         catch (Exception ex)
@@ -382,23 +297,21 @@ public class WorkerIntegrationTests : IAsyncLifetime
         }
     }
 
-    /// <summary>
-    /// Initializes test containers and services.
-    /// </summary>
     public async Task InitializeAsync()
     {
-        _logger.LogInformation("Setting up MessagingQueue queue...");
-        await SetupRabbitMqQueue();
-        _logger.LogInformation("MessagingQueue queue setup completed.");
+        try
+        {
+            await SetupRabbitMqQueue();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to setup RabbitMQ queue 'test-queue'.");
+            throw;
+        }
     }
 
-    /// <summary>
-    /// Disposes test containers.
-    /// </summary>
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
-        _logger.LogInformation("Disposing containers...");
-        await TestContainersSetup.DisposeContainersAsync((_clickHouseContainer, _rabbitMqContainer, _redisContainer));
-        _logger.LogInformation("Containers disposed successfully.");
+        return Task.CompletedTask; // RabbitMqFixture manages container disposal
     }
 }
