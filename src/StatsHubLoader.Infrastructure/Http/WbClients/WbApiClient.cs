@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.DTO;
@@ -16,39 +17,49 @@ public class WbApiClient(
     public async Task<List<CardDto>> FetchCardsAsync(string authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("content-api");
-        HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, null, null);
-
-        logger.LogTrace("Sending request to {RequestUri}", request.RequestUri);
-
-        HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        CardsDto? cards = await response.Content.ReadFromJsonAsync<CardsDto>(cancellationToken);
-        List<CardDto> result = cards?.Cards.ToList() ?? [];
+        List<CardDto> result = [];
+        CardsDto? cards;
+        int? nmId = null;
+        string? updateAt = null;
+        const int limit = 100; 
         
-        logger.LogDebug("Received response for {RequestUri} with status code {StatusCode}",
-            request.RequestUri, response.StatusCode);
+        do
+        {
+            HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, limit, nmId, updateAt);
 
+            HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+
+            cards = await response.Content.ReadFromJsonAsync<CardsDto>(cancellationToken);
+ 
+            result.AddRange(cards?.Cards.ToList() ?? []);
+            nmId = cards?.CursorDto.NmID;
+            updateAt = cards?.CursorDto.UpdatedAt;
+        } while (cards is {CursorDto.Total: limit});
+        
         return result;
     }
 
-    private static HttpRequestMessage MakeCardsRequest(string authToken, TokenBucketRateLimiter rateLimiter, int? nmId, string? updatedAt)
+    private static HttpRequestMessage MakeCardsRequest(
+        string authToken, TokenBucketRateLimiter rateLimiter, int limit, int? nmId, string? updatedAt)
     {
         const string uri = "https://content-api.wildberries.ru/content/v2/get/cards/list?locale=ru";
-        string content = $$"""
-                               {
-                                 "settings": {
-                                   "cursor": {
-                                     "limit": 100
-                                   },
-                                   "filter": {
-                                     "withPhoto": -1
-                                   }
-                                 }
-                               }
-                               """;
+        JsonObject content = new()
+        {
+            ["settings"] = new JsonObject
+            {
+                ["cursor"] = new JsonObject
+                {
+                    ["limit"] = limit,
+                },
+                ["filter"] = new JsonObject { ["withPhoto"] = -1 }
+            }
+        };
+        if (!string.IsNullOrEmpty(updatedAt))
+            content["settings"]!["cursor"]!["updatedAt"] = updatedAt;
+        if (nmId.HasValue)
+            content["settings"]!["cursor"]!["nmID"] = nmId;
         HttpRequestMessage request = new(HttpMethod.Post, uri);
-        request.Content = new StringContent(content, null, "application/json");
-        request.Headers.Add("accept", "application/json");
+        request.Content = JsonContent.Create(content);
         request.Headers.Add("Authorization", authToken);
         request.AddOptions(
             rateLimiter: rateLimiter,

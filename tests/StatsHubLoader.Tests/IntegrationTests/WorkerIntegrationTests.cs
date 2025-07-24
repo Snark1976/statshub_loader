@@ -45,7 +45,7 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
         _workerLogger = Substitute.For<ILogger<SWorker>>();
         _rabbitMqContainer = rabbitMqFixture.Container;
 
-        ServiceCollection services = new();
+        ServiceCollection services = [];
         IConfiguration configuration = ConfigureMockConfiguration();
         services.AddSingleton<WorkerConfiguration>(_ => new WorkerConfiguration(configuration));
         services.AddSingleton<ILogger<SWorker>>(_ => _workerLogger);

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
 // ReSharper disable InconsistentNaming
@@ -28,7 +29,7 @@ public record CardDto(
 public record CharacteristicDto(
     [property: JsonPropertyName("id")] int Id,
     [property: JsonPropertyName("name")] string Name,
-    [property: JsonPropertyName("value")] IReadOnlyList<string> Value
+    [property: JsonPropertyName("value")] JsonElement  Value
 );
 
 [PublicAPI]
@@ -43,7 +44,7 @@ public record DimensionsDto(
     [property: JsonPropertyName("width")] int Width,
     [property: JsonPropertyName("height")] int Height,
     [property: JsonPropertyName("length")] int Length,
-    [property: JsonPropertyName("weightBrutto")] int WeightBrutto,
+    [property: JsonPropertyName("weightBrutto")] float WeightBrutto,
     [property: JsonPropertyName("isValid")] bool IsValid
 );
 
