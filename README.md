@@ -46,8 +46,8 @@ StatsHubLoader/
 │   │       └── IStatsCollectorFactory.cs           # Фабрика сборщиков
 │   ├── StatsHubLoader.Infrastructure/
 │   │   ├── DataBase/
-│   │   │   ├── Attributes                          # Атрибуты моделей Clichouse
-│   │   │   ├── Enums                               # Перечисления для репозитория Clickhous
+│   │   │   ├── Attributes/                         # Атрибуты моделей Clichouse
+│   │   │   ├── Enums/                              # Перечисления для репозитория Clickhous
 │   │   │   ├── ClickHouseQueryBuilder.cs           # Настройки ClickHouse
 │   │   │   └── ClickHouseRepository.cs             # Репозиторий для ClickHouse
 │   │   ├── DistributedCache/
@@ -66,6 +66,8 @@ StatsHubLoader/
 │   │   │   ├── RabbitMqConfiguration.cs            # Настройки RabbitMQ
 │   │   │   └── RabbitMqConsumer.cs                 # Потребитель сообщений RabbitMQ
 │   └── StatsHubLoader.Worker/
+│       ├── Endpoints/                              # Логика воркера
+│       │   └── DebugEndpoints.cs                   # Енпоинты для отладки
 │       ├── Worker.cs                               # Логика воркера
 │       ├── WorkerConfiguration.cs                  # Настройки воркера
 │       ├── Program.cs                              # Точка входа
@@ -125,6 +127,7 @@ StatsHubLoader/
   docker-compose build --no-cache
   docker-compose up
 ```
+При запуске в режиме разработки на порту 5000 доступны ендпоинты и Swagger для отладки: [http://localhost:5000/swagger/index.html]() 
 
 ### Продакшен
 1. Настройте `.env` (см. выше).
