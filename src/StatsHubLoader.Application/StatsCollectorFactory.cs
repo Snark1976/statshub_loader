@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using StatsHubLoader.Application.Collectors.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Application;
@@ -10,9 +9,23 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     {
         return (marketplace, taskType) switch
         {
-            ("Wildberries", "Base") => [serviceProvider.GetService<WbOrdersCollector>()!],
-            ("Wildberries", "Pro") => [serviceProvider.GetService<WbOrdersCollector>()!],
+            ("Wildberries", "Base") =>CreateWbBaseCollectors() ,
+            ("Wildberries", "Pro") => CreateWbProCollectors(),
             _ => throw new NotSupportedException($"Task {taskType} for {marketplace} is not supported.")
         };
     }
+
+    private IStatsCollector[] CreateWbProCollectors() =>
+    [
+        CreateCollector("wbStocks")
+    ];
+    
+    private IStatsCollector[] CreateWbBaseCollectors() =>
+    [
+        CreateCollector("wbStocks"),
+    ];
+
+    private IStatsCollector CreateCollector(string key) =>
+        serviceProvider.GetKeyedService<IStatsCollector>(key) 
+        ?? throw new InvalidOperationException($"The collector with the key \"{key}\" was not found");
 }

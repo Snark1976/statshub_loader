@@ -76,7 +76,6 @@ public static class HttpRequestOptionsExtensions
         return rateLimiter;
     }
     
-    
     public static string GetRequestKey(this HttpRequestMessage request)
     {
         return $"{request.Method}:{request.RequestUri?.AbsolutePath ?? "null"}";

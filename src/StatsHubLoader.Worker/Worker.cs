@@ -11,8 +11,8 @@ namespace StatsHubLoader.Worker;
 /// </summary>
 public class Worker(
     WorkerConfiguration configuration,
+    IServiceProvider serviceProvider,
     IMessageConsumer messageConsumer,
-    IStatsCollectorFactory statsCollectorFactory,
     IDistributedLockFactory distributedLockFactory,
     IRateLimiterProviderFactory rateLimiterProviderFactory,
     ILogger<Worker> logger
@@ -111,6 +111,8 @@ public class Worker(
     /// <returns>A task representing the asynchronous operation.</returns>
     private async Task ProcessSellerTaskAsync(SellerTask sellerTask)
     {
+        await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        
         using CancellationTokenSource cts = new(configuration.SellerProcessingTimeout);
 
         await using IDistributedLock distributedLock = distributedLockFactory.CreateLock(
@@ -128,7 +130,7 @@ public class Worker(
 
         IRateLimiterProvider limiterProvider = rateLimiterProviderFactory.CreateProvider();
         
-        IStatsCollector[] collectors = GetCollectors(sellerTask);
+        IStatsCollector[] collectors = GetCollectors(sellerTask, scope);
 
         Task<CollectorTaskResult>[] tasks = collectors
             .Select(collector => ExecuteCollectorAsync(sellerTask, collector, limiterProvider, cts.Token)).ToArray();
@@ -158,6 +160,7 @@ public class Worker(
         string collectorName = collector.GetType().Name;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await collector.CollectAsync(sellerTask, limiterProvider, cancellationToken);
             logger.LogInformation("Successfully processed collector {CollectorName} for task: {Marketplace}, {SellerId}, {TaskType}",
                 collectorName, sellerTask.Marketplace, sellerTask.SellerId, sellerTask.TaskType);
@@ -209,14 +212,16 @@ public class Worker(
     /// Retrieves collectors for a given task from the factory.
     /// </summary>
     /// <param name="sellerTask">The task containing marketplace and task type information.</param>
+    /// <param name="scope"></param>
     /// <returns>An array of collectors.</returns>
     /// <exception cref="NotSupportedException">Thrown when the task type is not supported.</exception>
     /// <exception cref="InvalidOperationException">Thrown when no collectors are found.</exception>
-    private IStatsCollector[] GetCollectors(SellerTask sellerTask)
+    private IStatsCollector[] GetCollectors(SellerTask sellerTask, IServiceScope scope)
     {
         try
         {
-            IStatsCollector[] collectors = statsCollectorFactory.CreateCollectors(sellerTask.Marketplace, sellerTask.TaskType);
+            IStatsCollectorFactory factory = scope.ServiceProvider.GetRequiredService<IStatsCollectorFactory>();
+            IStatsCollector[] collectors = factory.CreateCollectors(sellerTask.Marketplace, sellerTask.TaskType);
             if (collectors.Length > 0)
                 return collectors;
         }

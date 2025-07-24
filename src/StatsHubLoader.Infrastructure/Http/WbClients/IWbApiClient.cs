@@ -1,3 +1,6 @@
+using StatsHubLoader.Domain.DTO;
+using StatsHubLoader.Domain.Interfaces;
+
 namespace StatsHubLoader.Infrastructure.Http.WbClients;
 
 /// <summary>
@@ -6,10 +9,11 @@ namespace StatsHubLoader.Infrastructure.Http.WbClients;
 public interface IWbApiClient
 {
     /// <summary>
-    /// Retrieves orders for a specified seller from the Wildberries API.
+    /// Retrieves cards for a specified seller from the Wildberries API.
     /// </summary>
-    /// <param name="sellerId">The ID of the seller.</param>
+    /// <param name="authToken">The authorization token of the seller.</param>
+    /// <param name="limiterProvider">The rate limiter provider of the seller</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The HTTP response message.</returns>
-    Task<HttpResponseMessage> GetOrdersAsync(string sellerId, CancellationToken cancellationToken);
+    Task<List<CardDto>> FetchCardsAsync(string authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken);
 }

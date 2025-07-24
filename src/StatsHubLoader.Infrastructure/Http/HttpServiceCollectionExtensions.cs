@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using StatsHubLoader.Domain.Interfaces;
+using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Infrastructure.Http;
 
@@ -13,14 +14,15 @@ public static class HttpServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The updated service collection.</returns>
-    public static IServiceCollection AddHttpServices(this IServiceCollection services)
+    public static IServiceCollection AddHttpClientServices(this IServiceCollection services)
     {
         services.AddSingleton<CustomHttpHandlerConfiguration>();
         services.AddSingleton<HttpMetrics>();
-        services.AddTransient<CustomHttpHandler>();
         services.AddSingleton<ResiliencePipelineFactory>();
-        services.AddTransient<IRateLimiterProviderFactory, RateLimiterProviderFactory>();
+        services.AddSingleton<IRateLimiterProviderFactory, RateLimiterProviderFactory>();
 
+        services.AddTransient<CustomHttpHandler>();
+        
         services.AddHttpClient("MarketplaceApiClient")
             .AddHttpMessageHandler<CustomHttpHandler>()
             .AddResilienceHandler("MarketplaceApiPipeline", (builder, context) =>
@@ -28,6 +30,8 @@ public static class HttpServiceCollectionExtensions
                 ResiliencePipelineFactory factory = context.ServiceProvider.GetRequiredService<ResiliencePipelineFactory>();
                 factory.ConfigurePipeline(builder);
             });
+
+        services.AddTransient<IWbApiClient,  WbApiClient>();
 
         return services;
     }

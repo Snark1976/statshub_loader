@@ -7,10 +7,5 @@ namespace StatsHubLoader.Domain.Interfaces;
 /// </summary>
 public interface IRateLimiterProvider
 {
-    TokenBucketRateLimiter GetOrCreateLimiter(string key, LimiterOptions options);
+    TokenBucketRateLimiter GetOrCreateLimiter(string key);
 }
-
-/// <summary>
-/// Configuration for rate limiter options.
-/// </summary>
-public record LimiterOptions(int TokenLimit, int TokensPerPeriod, int PeriodInMilliseconds);

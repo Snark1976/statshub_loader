@@ -33,6 +33,7 @@ StatsHubLoader/
 │   │   └── StatsCollectorFactory.cs                # Фабрика сборщиков данных
 │   ├── StatsHubLoader.Domain/
 │   │   ├── DTO/                                    # Например, объекты, получаемые от маркетплейсов. 
+│   │   ├── Exceptions/                             # Исключения. 
 │   │   ├── Entities/                               # Основные сущности, в том числе объекты ClickHouse
 │   │   │   └── SellerTask.cs                       # Сущность для задач продавца
 │   │   └── Interfaces/

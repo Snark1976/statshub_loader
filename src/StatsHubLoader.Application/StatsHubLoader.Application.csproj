@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\StatsHubLoader.Domain\StatsHubLoader.Domain.csproj" />
+    <ProjectReference Include="..\StatsHubLoader.Infrastructure\StatsHubLoader.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

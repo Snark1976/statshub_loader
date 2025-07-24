@@ -1,0 +1,18 @@
+using Microsoft.Extensions.DependencyInjection;
+using StatsHubLoader.Application.Collectors.Wildberries;
+using StatsHubLoader.Domain.Interfaces;
+
+namespace StatsHubLoader.Application;
+
+public static class ApplicationServiceCollectionExtensions
+{
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        services.AddSingleton<IDistributedLockFactory, DistributedLockFactory>();
+        
+        services.AddScoped<IStatsCollectorFactory, StatsCollectorFactory>();
+        
+        services.AddKeyedScoped<IStatsCollector, WbStocksCollector>("wbStocks");
+        return services;
+    }
+}

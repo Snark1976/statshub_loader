@@ -2,7 +2,6 @@ using ClickHouse.Client.ADO;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.OpenApi.Models;
 using StatsHubLoader.Application;
-using StatsHubLoader.Application.Collectors.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.DataBase;
 using StatsHubLoader.Infrastructure.DistributedCache;
@@ -33,18 +32,15 @@ public static class Program
             new ClickHouseConnection(builder.Configuration.GetValue<string>("ClickHouse:ConnectionString")));
         builder.Services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
         
+        builder.Services.AddHttpClientServices();
+        builder.Services.AddApplicationServices();
+        
         builder.Services.AddSingleton<WorkerConfiguration>();
         builder.Services.AddHostedService<Worker>();
         
-        builder.Services.AddSingleton<IDistributedLockFactory, DistributedLockFactory>();
-        builder.Services.AddSingleton<IStatsCollectorFactory, StatsCollectorFactory>();
-        builder.Services.AddTransient<IStatsCollector, WbOrdersCollector>();
-
-
         // Добавление сваггера для отладки кода в режиме разработки
         if (builder.Environment.IsDevelopment())
         {
-            builder.Services.AddHttpServices();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(c =>
             {

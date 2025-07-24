@@ -1,6 +1,8 @@
 // src/StatsHubLoader.Infrastructure/Http/RateLimiterProvider.cs
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Threading.RateLimiting;
+using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Infrastructure.Http;
@@ -11,21 +13,24 @@ namespace StatsHubLoader.Infrastructure.Http;
 /// </summary>
 public sealed class RateLimiterProvider : IRateLimiterProvider
 {
+    private readonly LimiterOptions _defaultOptions = new( 1, 1, 1000); // 1 запрос в секунду
     private readonly ConcurrentDictionary<string, TokenBucketRateLimiter> _limiterPool = [];
+    private readonly FrozenDictionary<string, LimiterOptions> _limiterOptionsMap = new Dictionary<string, LimiterOptions>
+    {
+        {"content-api", new LimiterOptions( 5, 1, 10)}
+    }.ToFrozenDictionary();
 
     /// <summary>
     /// Gets or creates a rate limiter for the specified key with provided options.
     /// </summary>
-    /// <param name="key">The key for the rate limiter (e.g., "Wildberries:sellerId:orders").</param>
-    /// <param name="options">The rate limiter options.</param>
+    /// <param name="key">The key for the rate limiter.</param>
     /// <returns>A token bucket rate limiter for the request.</returns>
-    public TokenBucketRateLimiter GetOrCreateLimiter(string key, LimiterOptions options)
-    {
-        return _limiterPool.GetOrAdd(key, _ => CreateLimiter(options));
-    }
+    public TokenBucketRateLimiter GetOrCreateLimiter(string key) => 
+        _limiterPool.GetOrAdd(key, _ => CreateLimiter(key));
 
-    private static TokenBucketRateLimiter CreateLimiter(LimiterOptions options)
+    private TokenBucketRateLimiter CreateLimiter(string key)
     {
+        LimiterOptions options = _limiterOptionsMap.GetValueOrDefault(key, _defaultOptions);
         return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
             TokenLimit = options.TokenLimit,

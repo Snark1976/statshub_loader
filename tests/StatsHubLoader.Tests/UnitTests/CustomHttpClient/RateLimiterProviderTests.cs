@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using FluentAssertions;
+using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Domain.Interfaces;
 using Xunit;
@@ -13,17 +14,15 @@ public class RateLimiterProviderTests
     {
         // Arrange
         RateLimiterProvider provider = new();
-        LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
-        string key = "test:key";
 
         // Act
-        TokenBucketRateLimiter limiter = provider.GetOrCreateLimiter(key, options);
+        TokenBucketRateLimiter limiter = provider.GetOrCreateLimiter("default"); // Create default limiter
         RateLimiterStatistics? stats = limiter.GetStatistics();
 
         // Assert
         limiter.Should().NotBeNull();
         stats.Should().NotBeNull();
-        stats.CurrentAvailablePermits.Should().Be(100, "TokenLimit should be set to 100");
+        stats.CurrentAvailablePermits.Should().Be(1, "TokenLimit should be set to 1");
         RateLimitLease lease = await limiter.AcquireAsync();
         lease.IsAcquired.Should().BeTrue("Should acquire token when tokens are available");
         lease.Dispose();
@@ -34,12 +33,11 @@ public class RateLimiterProviderTests
     {
         // Arrange
         RateLimiterProvider provider = new();
-        LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
-        string key = "test:key";
+        const string key = "default";
 
         // Act
-        TokenBucketRateLimiter limiter1 = provider.GetOrCreateLimiter(key, options);
-        TokenBucketRateLimiter limiter2 = provider.GetOrCreateLimiter(key, options);
+        TokenBucketRateLimiter limiter1 = provider.GetOrCreateLimiter(key);
+        TokenBucketRateLimiter limiter2 = provider.GetOrCreateLimiter(key);
 
         // Assert
         limiter1.Should().BeSameAs(limiter2, "Same key should return the same limiter instance");
@@ -50,15 +48,14 @@ public class RateLimiterProviderTests
     {
         // Arrange
         RateLimiterProvider provider = new();
-        LimiterOptions options = new(TokenLimit: 100, TokensPerPeriod: 10, PeriodInMilliseconds: 1000);
-        string key = "test:key";
+        const string key = "default";
         const int concurrentTasks = 10;
         Task<TokenBucketRateLimiter>[] tasks = new Task<TokenBucketRateLimiter>[concurrentTasks];
 
         // Act
         for (int i = 0; i < concurrentTasks; i++)
         {
-            tasks[i] = Task.Run(() => provider.GetOrCreateLimiter(key, options));
+            tasks[i] = Task.Run(() => provider.GetOrCreateLimiter(key));
         }
         TokenBucketRateLimiter[] limiters = await Task.WhenAll(tasks);
 
