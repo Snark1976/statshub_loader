@@ -1,11 +1,14 @@
 using ClickHouse.Client.ADO;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.OpenApi.Models;
 using StatsHubLoader.Application;
 using StatsHubLoader.Application.Collectors.Wildberries;
 using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Infrastructure.DataBase;
 using StatsHubLoader.Infrastructure.DistributedCache;
+using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Infrastructure.MessagingQueue;
+using StatsHubLoader.Worker.Endpoints;
 
 namespace StatsHubLoader.Worker;
 
@@ -13,38 +16,54 @@ public static class Program
 {
     public static void Main(string[] args)
     {
-        CreateHostBuilder(args).Build().Run();
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+        builder.Configuration
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+            .AddEnvironmentVariables();
+
+        builder.Services.AddSingleton<RabbitMqConfiguration>();
+        builder.Services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
+        
+        builder.Services.AddSingleton<RedisConnectionFactory>();
+        builder.Services.AddSingleton<ICache, RedisCache>();
+
+        builder.Services.AddScoped<ClickHouseConnection>(_ => 
+            new ClickHouseConnection(builder.Configuration.GetValue<string>("ClickHouse:ConnectionString")));
+        builder.Services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
+        
+        builder.Services.AddSingleton<WorkerConfiguration>();
+        builder.Services.AddHostedService<Worker>();
+        
+        builder.Services.AddSingleton<IDistributedLockFactory, DistributedLockFactory>();
+        builder.Services.AddSingleton<IStatsCollectorFactory, StatsCollectorFactory>();
+        builder.Services.AddTransient<IStatsCollector, WbOrdersCollector>();
+
+
+        // Добавление сваггера для отладки кода в режиме разработки
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Services.AddHttpServices();
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen(c =>
+            {
+                c.SwaggerDoc("v1", new OpenApiInfo { Title = "StatsHubLoader Debug API", Version = "v1" });
+            });
+        }
+
+        WebApplication app = builder.Build();
+
+        // Добавление сваггера для отладки кода в режиме разработки
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseDeveloperExceptionPage();
+            app.UseSwagger();
+            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "StatsHubLoader Debug API v1"));
+            app.UseRouting();
+            app.MapDebugEndpoints();
+        }
+
+        app.Run();
     }
-
-    private static IHostBuilder CreateHostBuilder(string[] args) =>
-        Host.CreateDefaultBuilder(args)
-            .ConfigureAppConfiguration((hostContext, config) =>
-            {
-                config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
-                config.AddJsonFile($"appsettings.{hostContext.HostingEnvironment.EnvironmentName}.json", optional: true, reloadOnChange: true);
-                config.AddEnvironmentVariables();
-            })
-            .ConfigureServices((hostContext, services) =>
-            {
-                services.AddSingleton<RabbitMqConfiguration>();
-                services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
-                
-                services.AddSingleton<RedisConnectionFactory>();
-                services.AddSingleton<ICache, RedisCache>();
-
-                services.AddScoped<ClickHouseConnection>(_ => 
-                    new ClickHouseConnection(hostContext.Configuration.GetValue<string>("ClickHouse:ConnectionString")));
-                services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
-                
-                services.AddSingleton<WorkerConfiguration>();
-                services.AddHostedService<Worker>();
-                
-                services.AddSingleton<IDistributedLockFactory, DistributedLockFactory>();
-                services.AddSingleton<IStatsCollectorFactory, StatsCollectorFactory>();
-                services.AddTransient<IStatsCollector, WbOrdersCollector>();
-
-                // Register HTTP-related services
-                services.AddHttpServices();
-            })
-        ;
 }
