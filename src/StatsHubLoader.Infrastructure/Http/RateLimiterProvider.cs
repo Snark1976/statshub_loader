@@ -17,7 +17,8 @@ public sealed class RateLimiterProvider : IRateLimiterProvider
     private readonly ConcurrentDictionary<string, TokenBucketRateLimiter> _limiterPool = [];
     private readonly FrozenDictionary<string, LimiterOptions> _limiterOptionsMap = new Dictionary<string, LimiterOptions>
     {
-        {"content-api", new LimiterOptions( 5, 1, 10)}
+        {"content", new LimiterOptions( 5, 1, 650)},
+        {"statistics_stocks", new LimiterOptions( 1, 1, 61 * 1000)}
     }.ToFrozenDictionary();
 
     /// <summary>

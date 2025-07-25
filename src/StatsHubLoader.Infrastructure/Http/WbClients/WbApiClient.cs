@@ -1,46 +1,54 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Threading.RateLimiting;
-using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.DTO;
+using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Infrastructure.Http.WbClients;
 
-public class WbApiClient(
-    IHttpClientFactory httpClientFactory,
-    ILogger<WbApiClient> logger
-) : IWbApiClient
+public class WbApiClient(IHttpClientFactory httpClientFactory) : IWbApiClient
 {
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
-    
-    public async Task<List<CardDto>> FetchCardsAsync(string authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+
+    private static readonly SemaphoreSlim FetchCardsSemaphore = new(1, 1);
+
+    public async Task<List<CardDto>> FetchCardsAsync(
+        WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
-        TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("content-api");
-        List<CardDto> result = [];
-        CardsDto? cards;
-        int? nmId = null;
-        string? updateAt = null;
-        const int limit = 100; 
-        
-        do
+        await FetchCardsSemaphore.WaitAsync(cancellationToken);
+        try
         {
-            HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, limit, nmId, updateAt);
+            TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("content");
+            List<CardDto> result = [];
+            PageWithCardsDto pageWithCards;
+            int? nmId = null;
+            string? updateAt = null;
+            const int limit = 100; 
 
-            HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+            do
+            {
+                HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, limit, nmId, updateAt);
 
-            cards = await response.Content.ReadFromJsonAsync<CardsDto>(cancellationToken);
- 
-            result.AddRange(cards?.Cards.ToList() ?? []);
-            nmId = cards?.CursorDto.NmID;
-            updateAt = cards?.CursorDto.UpdatedAt;
-        } while (cards is {CursorDto.Total: limit});
-        
-        return result;
+                HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+                
+                pageWithCards = await response.Content.ReadFromJsonAsync<PageWithCardsDto>(cancellationToken) 
+                        ?? throw new InvalidOperationException("Failed to deserialize response into PageWithCardsDto object");
+                result.AddRange(pageWithCards.Cards.ToList());
+                nmId = pageWithCards.CursorDto.NmID;
+                updateAt = pageWithCards.CursorDto.UpdatedAt;
+            } while (pageWithCards.CursorDto.Total == limit);
+
+            return result;
+        }
+        finally
+        {
+            FetchCardsSemaphore.Release();
+        }
     }
 
     private static HttpRequestMessage MakeCardsRequest(
-        string authToken, TokenBucketRateLimiter rateLimiter, int limit, int? nmId, string? updatedAt)
+        WbAuthTokenInfo authToken, TokenBucketRateLimiter rateLimiter, int limit, int? nmId, string? updatedAt)
     {
         const string uri = "https://content-api.wildberries.ru/content/v2/get/cards/list?locale=ru";
         JsonObject content = new()
@@ -60,11 +68,38 @@ public class WbApiClient(
             content["settings"]!["cursor"]!["nmID"] = nmId;
         HttpRequestMessage request = new(HttpMethod.Post, uri);
         request.Content = JsonContent.Create(content);
-        request.Headers.Add("Authorization", authToken);
+        request.Headers.Add("Authorization", authToken.Token);
         request.AddOptions(
             rateLimiter: rateLimiter,
-            cacheKey: content + uri
+            cacheKey: content.ToJsonString() + uri + authToken.SellerId //  Кешируем для данного селлера
         );
         return request;
+    }
+    
+    public async Task<List<BalanceInStockDto>> FetchBalancesInStocksAsync(
+        WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+    {
+        TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("statistics_stocks");
+        string dateFrom = "2019-06-20";
+        List<BalanceInStockDto> stocks = [];
+        while (true)
+        {
+            HttpRequestMessage request = new(
+                HttpMethod.Get, $"https://statistics-api.wildberries.ru/api/v1/supplier/stocks?dateFrom={dateFrom}");
+            request.Headers.Add("Authorization", authToken.Token);
+            request.AddOptions(rateLimiter);
+            
+            HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+
+            List<BalanceInStockDto> pageWithStocks = await response.Content.ReadFromJsonAsync<List<BalanceInStockDto>>(cancellationToken)
+                ?? throw new InvalidOperationException("Failed to deserialize response into BalanceInStockDto list");
+            
+            stocks.AddRange(pageWithStocks);
+            
+            if (pageWithStocks.Count == 0)
+                return stocks;
+
+            dateFrom = pageWithStocks.Last().LastChangeDate;
+        }
     }
 }

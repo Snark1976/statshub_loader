@@ -29,7 +29,7 @@ public record CardDto(
 public record CharacteristicDto(
     [property: JsonPropertyName("id")] int Id,
     [property: JsonPropertyName("name")] string Name,
-    [property: JsonPropertyName("value")] JsonElement  Value
+    [property: JsonPropertyName("value")] JsonElement Value
 );
 
 [PublicAPI]
@@ -59,7 +59,7 @@ public record PhotoDto(
 );
 
 [PublicAPI]
-public record CardsDto(
+public record PageWithCardsDto(
     [property: JsonPropertyName("cards")] IReadOnlyList<CardDto> Cards,
     [property: JsonPropertyName("cursor")] CursorDto CursorDto
 );

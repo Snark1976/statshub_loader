@@ -6,37 +6,36 @@ using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
-public class WbStocksCollector(IRepository<WbOrder> repository, IWbApiClient wbApiClient,  ILogger<WbStocksCollector> logger)
-    : IStatsCollector
+public class WbStocksCollector(IWbApiClient wbApiClient,  ILogger<WbStocksCollector> logger)
+    : WbCollectorBase(logger)
 {
-    public async Task CollectAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider , CancellationToken cancellationToken)
+    private List<CardDto> _cards = null!;
+    private List<BalanceInStockDto> _stocks = null!;
+    
+    protected override async Task CollectDataAsync(
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider , 
+        CancellationToken cancellationToken)
     {
-        await CollectDataAsync(sellerTask, limiterProvider, cancellationToken);
-        await ProcessDataAsync(cancellationToken);
-        await SaveToDatabaseAsync(cancellationToken);
-    }
-
-    private async Task CollectDataAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider , CancellationToken cancellationToken)
-    {
-        List<CardDto> cards = await wbApiClient.FetchCardsAsync(
-            authToken: sellerTask.ApiKey,
+        Task<List<CardDto>> cardsTask = wbApiClient.FetchCardsAsync(
+            authToken: authToken,
             limiterProvider:  limiterProvider,
             cancellationToken: cancellationToken
             );
-        logger.LogInformation("Загружено {cardsCount} карточек", cards.Count );
+        Task<List<BalanceInStockDto>> stocksTask = wbApiClient.FetchBalancesInStocksAsync(
+            authToken: authToken,
+            limiterProvider:  limiterProvider,
+            cancellationToken: cancellationToken
+            );
+        await Task.WhenAll(cardsTask, stocksTask);
+        _cards = cardsTask.Result;
+        _stocks = stocksTask.Result;
     }
-
-    private async Task ProcessDataAsync(CancellationToken cancellationToken)
+    
+    protected override async Task ProcessDataAsync(CancellationToken cancellationToken)
     {
-        logger.LogInformation("Processing orders...");
-        // Заглушка: обработка данных
-        await Task.CompletedTask;
-    }
-
-    private async Task SaveToDatabaseAsync(CancellationToken cancellationToken)
-    {
-        logger.LogInformation("Saving orders to DataBase...");
-        // Заглушка: сохранение в DataBase
+        logger.LogInformation("Collected {Count} cards.", _cards.Count);
+        logger.LogInformation("Collected {Count} stocks.", _stocks.Count);
         await Task.CompletedTask;
     }
 }
