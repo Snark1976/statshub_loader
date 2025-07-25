@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Worker.Endpoints;
@@ -19,13 +18,25 @@ public static class DebugEndpoints
     /// <param name="app">The application builder.</param>
     public static void MapDebugEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/debug/sellerTask", async (
+        app.MapGet("/api/debug/sellerTask", async (
                 HttpContext context,
-                [FromBody] SellerTask sellerTask,
                 IStatsCollectorFactory collectorFactory,
                 IRateLimiterProviderFactory rateLimiterProviderFactory,
-                CancellationToken cancellationToken) =>
+                string apiKey,
+                string marketplace = "Wildberries",
+                string taskType = "Base",
+                Guid? sellerId = null,
+                string metaData = "{\"SellerName\":\"Название селлера\"}",
+                CancellationToken cancellationToken = default) =>
         {
+            SellerTask sellerTask = new(
+                Marketplace: marketplace,
+                TaskType: taskType,
+                SellerId: sellerId ?? Guid.Empty,
+                ApiKey: apiKey,
+                Metadata: metaData
+            );
+            
             ILogger logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
                 .CreateLogger("StatsHubLoader.Worker.Endpoints.DebugEndpoints");
             
@@ -44,17 +55,21 @@ public static class DebugEndpoints
                 await collector.CollectAsync(sellerTask, rateLimiter, cancellationToken);
             }
 
-            return Results.Ok("Collection completed successfully.");
+            return Results.Ok("SellerTask completed successfully.");
         })
         .WithName("DebugSellerTask")
         .WithTags("Debug");
         
         app.MapGet("/api/debug/wbApiClient", async (
-                [FromQuery] string wbAuthToken,
-                [FromQuery] string methodName,
                 IRateLimiterProviderFactory rateLimiterProviderFactory,
                 IWbApiClient wbApiClient,
-                CancellationToken cancellationToken) =>
+                string methodName,
+                string apiKey,
+                string marketplace = "Wildberries",
+                string taskType = "Base",
+                Guid? sellerId = null,
+                string metaData = "{\"SellerName\":\"Название селлера\"}",
+                CancellationToken cancellationToken = default) =>
         {
             IRateLimiterProvider rateLimiterProvider = rateLimiterProviderFactory.CreateProvider();
             
@@ -62,8 +77,16 @@ public static class DebugEndpoints
 
             if (method is null)
                 return Results.Problem("No method found with the specified name.", statusCode: 400);
+
+            SellerTask sellerTask = new(
+                Marketplace: marketplace,
+                TaskType: taskType,
+                SellerId: sellerId ?? Guid.Empty,
+                ApiKey: apiKey,
+                Metadata: metaData
+                );
             
-            WbAuthTokenInfo wbAuthTokenInfo = WbAuthTokenInfo.GetInfo(wbAuthToken);
+            WbAuthTokenInfo wbAuthTokenInfo = WbAuthTokenInfo.GetInfo(sellerTask);
             Task task = (Task)method.Invoke(wbApiClient, [wbAuthTokenInfo, rateLimiterProvider, cancellationToken])!;
 
             await task.ConfigureAwait(false);

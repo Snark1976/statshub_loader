@@ -102,4 +102,31 @@ public class WbApiClient(IHttpClientFactory httpClientFactory) : IWbApiClient
             dateFrom = pageWithStocks.Last().LastChangeDate;
         }
     }
+    
+    public async Task<List<SubjectDto>> FetchSubjectsAsync(
+        WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+    {
+        TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("content");
+        List<SubjectDto> subjects = [];
+        const int limit = 1000;
+        int offset = 0;
+        while (true)
+        {
+            HttpRequestMessage request = new(
+                HttpMethod.Get, 
+                $"https://content-api.wildberries.ru/content/v2/object/all?locale=ru&limit={limit}&offset={limit * offset++}");
+            request.Headers.Add("Authorization", authToken.Token);
+            request.AddOptions(rateLimiter);
+            
+            HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+
+            SubjectsPageDto subjectsPageDto = await response.Content.ReadFromJsonAsync<SubjectsPageDto>(cancellationToken)
+                          ?? throw new InvalidOperationException("Failed to deserialize response into SubjectsDto object");
+            
+            subjects.AddRange(subjectsPageDto.Subjects);
+
+            if (subjectsPageDto.Subjects.Count == 0)
+                return subjects;
+        }
+    }
 }

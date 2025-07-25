@@ -10,9 +10,9 @@ public abstract class WbCollectorBase(ILogger<WbCollectorBase> logger) : IStatsC
 {
     public async Task CollectAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider , CancellationToken cancellationToken)
     {
-        WbAuthTokenInfo authToken = WbAuthTokenInfo.GetInfo(sellerTask.ApiKey);
+        WbAuthTokenInfo authToken = WbAuthTokenInfo.GetInfo(sellerTask);
         await CollectDataAsync(authToken, limiterProvider, cancellationToken);
-        await ProcessDataAsync(cancellationToken);
+        await ProcessDataAsync(authToken, cancellationToken);
         await SaveToDatabaseAsync(cancellationToken);
     }
 
@@ -25,7 +25,7 @@ public abstract class WbCollectorBase(ILogger<WbCollectorBase> logger) : IStatsC
         await Task.CompletedTask;
     }
 
-    protected virtual async Task ProcessDataAsync(CancellationToken cancellationToken)
+    protected virtual async Task ProcessDataAsync(WbAuthTokenInfo authToken, CancellationToken cancellationToken)
     {
         logger.LogInformation("Заглушка: обработка данных");
         await Task.CompletedTask;

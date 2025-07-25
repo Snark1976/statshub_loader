@@ -9,8 +9,12 @@ namespace StatsHubLoader.Infrastructure.Http.WbClients;
 /// </summary>
 public interface IWbApiClient
 {
-    Task<List<CardDto>> FetchCardsAsync(WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken);
+    Task<List<CardDto>> FetchCardsAsync(
+        WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken);
 
     Task<List<BalanceInStockDto>> FetchBalancesInStocksAsync(
+        WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken);
+
+    Task<List<SubjectDto>> FetchSubjectsAsync(
         WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken);
 }
