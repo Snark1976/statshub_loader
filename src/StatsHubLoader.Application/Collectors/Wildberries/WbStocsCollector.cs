@@ -8,13 +8,17 @@ using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
-public class WbStocksCollector(IWbApiClient wbApiClient,  ILogger<WbStocksCollector> logger)
-    : WbCollectorBase(logger)
+public class WbStocksCollector(
+    IWbApiClient wbApiClient,
+    IRepository<WarehouseStock> repository,
+    ILogger<WbStocksCollector> logger
+) : WbCollectorBase(logger)
 {
     private List<CardDto> _cards = null!;
     private List<BalanceInStockDto> _stocks = null!;
     private List<SubjectDto> _subjects = null!;
-    
+    private List<WarehouseStock> _processedStocks = null!;
+
     protected override async Task CollectDataAsync(
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
@@ -40,40 +44,75 @@ public class WbStocksCollector(IWbApiClient wbApiClient,  ILogger<WbStocksCollec
 
         await Task.WhenAll(cardsTask, stocksTask, subjectsTask);
     }
-    
+
     protected override Task ProcessDataAsync(WbAuthTokenInfo authToken, CancellationToken cancellationToken)
     {
         FrozenDictionary<string, string> parentSubjects = 
             _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
         FrozenDictionary<int, CardDto> cards =
             _cards.ToDictionary(k => k.NmID).ToFrozenDictionary();
-        List<BalanceInStock?> stocks = _stocks.Select(s =>
+        _processedStocks = _stocks.Select(s =>
         {
             if (!cards.TryGetValue(s.NmId, out CardDto? card))
                 return null;
-            return new BalanceInStock(
-                SellerId: authToken.SellerId,
-                SellerName: authToken.SellerName,
-                NmId: s.NmId,
-                Warehouse: s.WarehouseName,
-                Barcode: s.Barcode,
-                Quantity: s.Quantity,
-                InWayToClient: s.InWayToClient,
-                InWayFromClient:  s.InWayFromClient,
-                QuantityFull:  s.QuantityFull,
-                TechSize:  s.TechSize,
-                VendorCode: card.VendorCode,
-                Brand:  card.Brand,
-                Subject: card.SubjectName,
-                PhotoUri: card.Photos.FirstOrDefault()?.Square ?? string.Empty,
-                Parent: parentSubjects.GetValueOrDefault(card.SubjectName) ?? string.Empty,
-                NmIdNameFormula: $"{s.NmId} ({card.VendorCode})",
-                BarcodeSizeFormula: $"{s.Barcode} ({s.TechSize})",
-                StatusCustom: string.Empty, 
-                TagCustom: string.Empty
-            );
-        }).Where(bis => bis is not null).ToList();
-        logger.LogInformation("Collected {Count} stocks.", stocks.Count);
+
+            return new WarehouseStock()
+            {
+                SellerId = authToken.SellerId,
+                SellerName = authToken.SellerName,
+                NmId = s.NmId,
+                Warehouse = s.WarehouseName,
+                Barcode = s.Barcode,
+                Quantity = s.Quantity,
+                InWayToClient = s.InWayToClient,
+                InWayFromClient = s.InWayFromClient,
+                QuantityFull = s.QuantityFull,
+                TechSize = s.TechSize,
+                VendorCode = card.VendorCode,
+                Brand = card.Brand,
+                Subject = card.SubjectName,
+                PhotoUri = card.Photos.Count > 0 ? card.Photos[0].Square : string.Empty,
+                Parent = parentSubjects.GetValueOrDefault(card.SubjectName) ?? string.Empty,
+                NmIdNameFormula = $"{s.NmId} ({card.VendorCode})",
+                BarcodeSizeFormula = $"{s.Barcode} ({s.TechSize})",
+                StatusCustom = string.Empty,
+                TagCustom = string.Empty
+            };
+        }).Where(bis => bis is not null).Cast<WarehouseStock>().ToList();
+        logger.LogInformation("Collected {Count} stocks.", _processedStocks.Count);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Deletes existing records for the seller from the database and saves the processed stocks.
+    /// </summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    protected override async Task SaveToDatabaseAsync(CancellationToken cancellationToken)
+    {
+        if (_processedStocks.Count == 0)
+        {
+            logger.LogInformation("No stocks to save for SellerId: {SellerId}", _processedStocks.FirstOrDefault()?.SellerId);
+            return;
+        }
+
+        Guid sellerId = _processedStocks.First().SellerId;
+
+        try
+        {
+            // Delete existing records for the seller
+            WarehouseStock deletePattern = new() { SellerId = _processedStocks[0].SellerId};
+            await repository.DeleteAsync(deletePattern, cancellationToken: cancellationToken);
+
+            // Insert new records
+            await repository.AddRangeAsync(_processedStocks, cancellationToken);
+
+            logger.LogInformation("Successfully saved {Count} stocks for SellerId: {SellerId}", _processedStocks.Count, sellerId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error saving stocks for SellerId: {SellerId}", sellerId);
+            throw;
+        }
     }
 }

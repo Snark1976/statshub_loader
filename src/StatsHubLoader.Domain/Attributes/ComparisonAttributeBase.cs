@@ -1,6 +1,6 @@
-using StatsHubLoader.Infrastructure.DataBase.Enums;
+using StatsHubLoader.Domain.Enums;
 
-namespace StatsHubLoader.Infrastructure.DataBase.Attributes;
+namespace StatsHubLoader.Domain.Attributes;
 
 public abstract class ComparisonAttributeBase(ComparisonOperator comparisonOperator) : Attribute
 {
