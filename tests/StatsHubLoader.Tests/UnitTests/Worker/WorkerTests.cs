@@ -66,7 +66,7 @@ namespace StatsHubLoader.Tests.UnitTests.Worker
 
         private static WorkerConfiguration CreateMockConfiguration()
         {
-            Dictionary<string, string?> settings = new Dictionary<string, string?>
+            Dictionary<string, string?> settings = new()
             {
                 ["Worker:MaxConcurrentWorkers"] = "2",
                 ["Worker:SellerProcessingTimeoutSeconds"] = "1800",
@@ -82,11 +82,11 @@ namespace StatsHubLoader.Tests.UnitTests.Worker
         [Fact]
         public async Task ProcessMessageAsync_AllCollectorsSucceed_LogsSuccess()
         {
-            SellerTask task = new SellerTask("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+            SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
             string json = JsonSerializer.Serialize(task);
             IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
-            TestCollector1 c1 = new TestCollector1();
-            TestCollector2 c2 = new TestCollector2();
+            TestCollector1 c1 = new();
+            TestCollector2 c2 = new();
 
             _distributedLockFactory
                 .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
@@ -118,11 +118,11 @@ namespace StatsHubLoader.Tests.UnitTests.Worker
         [Fact]
         public async Task ProcessMessageAsync_SomeCollectorsFail_LogsErrorsAndContinues()
         {
-            SellerTask task = new SellerTask("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+            SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
             string json = JsonSerializer.Serialize(task);
             IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
-            TestCollector1 c1 = new TestCollector1();
-            TestCollector2 c2 = new TestCollector2(true, new InvalidOperationException("TestCollector2 failed"));
+            TestCollector1 c1 = new();
+            TestCollector2 c2 = new(true, new InvalidOperationException("TestCollector2 failed"));
 
             _distributedLockFactory
                 .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
@@ -156,11 +156,11 @@ namespace StatsHubLoader.Tests.UnitTests.Worker
         [Fact]
         public async Task ProcessMessageAsync_AllCollectorsFail_LogsAllErrors()
         {
-            SellerTask task = new SellerTask("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+            SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
             string json = JsonSerializer.Serialize(task);
             IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
-            TestCollector1 c1 = new TestCollector1(true, new InvalidOperationException("TestCollector1 failed"));
-            TestCollector2 c2 = new TestCollector2(true, new InvalidOperationException("TestCollector2 failed"));
+            TestCollector1 c1 = new(true, new InvalidOperationException("TestCollector1 failed"));
+            TestCollector2 c2 = new(true, new InvalidOperationException("TestCollector2 failed"));
 
             _distributedLockFactory
                 .CreateLock($"lock:{task.Marketplace}:{task.SellerId}", TimeSpan.FromSeconds(60))
@@ -196,7 +196,7 @@ namespace StatsHubLoader.Tests.UnitTests.Worker
         [Fact]
         public async Task ProcessMessageAsync_NoCollectors_ThrowsAndLogsError()
         {
-            SellerTask task = new SellerTask("Wildberries", "Orders", Guid.NewGuid(), "key", null);
+            SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key", null);
             string json = JsonSerializer.Serialize(task);
             IDistributedLock? distributedLock = Substitute.For<IDistributedLock>();
 

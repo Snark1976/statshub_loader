@@ -1,6 +1,6 @@
-using StatsHubLoader.Infrastructure.DataBase.Enums;
+using StatsHubLoader.Domain.Enums;
 
-namespace StatsHubLoader.Infrastructure.DataBase.Attributes;
+namespace StatsHubLoader.Domain.Attributes;
 
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
 public class UpdateKeyAttribute(ComparisonOperator comparisonOperator)  : ComparisonAttributeBase(comparisonOperator);

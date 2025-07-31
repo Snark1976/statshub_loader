@@ -13,7 +13,7 @@ namespace StatsHubLoader.Worker;
 
 public static class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -30,7 +30,9 @@ public static class Program
 
         builder.Services.AddScoped<ClickHouseConnection>(_ => 
             new ClickHouseConnection(builder.Configuration.GetValue<string>("ClickHouse:ConnectionString")));
+        builder.Services.AddScoped<IQueryBuilderFactory, QueryBuilderFactory>();
         builder.Services.AddScoped(typeof(IRepository<>), typeof(ClickHouseRepository<>));
+        builder.Services.AddScoped<ClickHouseMigrationService<IDbModel>>();
         
         builder.Services.AddHttpClientServices();
         builder.Services.AddApplicationServices();
@@ -49,6 +51,14 @@ public static class Program
         }
 
         WebApplication app = builder.Build();
+        
+        // Применение миграций при старте приложения
+        using (IServiceScope scope = app.Services.CreateScope())
+        {
+            ClickHouseMigrationService<IDbModel> migrationService = scope.ServiceProvider.GetRequiredService<ClickHouseMigrationService<IDbModel>>();
+            
+            await migrationService.ApplyAllMigrationsAsync();
+        }
 
         // Добавление сваггера для отладки кода в режиме разработки
         if (app.Environment.IsDevelopment())
@@ -60,6 +70,6 @@ public static class Program
             app.MapDebugEndpoints();
         }
 
-        app.Run();
+        await app.RunAsync();
     }
 }

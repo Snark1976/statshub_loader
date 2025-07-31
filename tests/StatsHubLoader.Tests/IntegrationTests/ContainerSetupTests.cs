@@ -1,10 +1,6 @@
 using Xunit;
-using Testcontainers.ClickHouse;
-using Testcontainers.RabbitMq;
-using Testcontainers.Redis;
 using DotNet.Testcontainers.Containers;
 using StatsHubLoader.Tests.Infrastructure;
-using Xunit.Abstractions;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 

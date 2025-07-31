@@ -11,7 +11,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Products")
+                .From("Products")
                 .Update(new Dictionary<string, object>
                 {
                     {"Name", "Test Product"},
@@ -31,7 +31,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Users")
+                .From("Users")
                 .Update(new Dictionary<string, object>
                 {
                     {"Name", null!},
@@ -51,7 +51,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Order-Items")
+                .From("Order-Items")
                 .Update(new Dictionary<string, object>
                 {
                     {"Item-Name", "Test's Item"},
@@ -71,7 +71,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Products")
+                .From("Products")
                 .Update(new Dictionary<string, object>
                 {
                     {"Stock", 50}
@@ -91,7 +91,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Users")
+                .From("Users")
                 .Update(new Dictionary<string, object>
                 {
                     {"Status", "Active"}
@@ -112,7 +112,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Products")
+                .From("Products")
                 .Delete()
                 .Where("Id = {0}", 1);
 
@@ -128,7 +128,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Users")
+                .From("Users")
                 .Delete()
                 .Where("LastLogin < {0}", DateTime.Parse("2023-01-01"))
                 .Where("IsActive = {0}", false);
@@ -145,7 +145,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Logs")
+                .From("Logs")
                 .Delete();
 
             // Act & Assert
@@ -158,7 +158,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("User-Logs")
+                .From("User-Logs")
                 .Delete()
                 .Where("Id = {0}", 100);
 
@@ -174,7 +174,7 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Table("Orders")
+                .From("Orders")
                 .Delete()
                 .Where("(Status = {0} OR Status = {1})", "Completed", "Cancelled")
                 .Where("CreatedAt < {0}", DateTime.Parse("2022-01-01"));
@@ -191,8 +191,8 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Select("Id, Name, Price")
-                .From("Products");
+                .From("Products")
+                .Select("Id", "Name", "Price");
 
             // Act
             string sql = builder.Build();
@@ -206,8 +206,8 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Select("*")
                 .From("Users")
+                .Select("*")
                 .Where("Age > {0}", 18);
 
             // Act
@@ -222,8 +222,8 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Select("Id, Name")
                 .From("Orders")
+                .Select("Id", "Name")
                 .Where("Status = {0}", "Completed")
                 .Where("CreatedAt > {0}", DateTime.Parse("2023-01-01"));
 
@@ -239,8 +239,8 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Select("Id, `Full Name`, `Order-Total`")
                 .From("User-Orders")
+                .Select("Id", "Full Name", "Order-Total")
                 .Where("`Order-Date` > {0}", DateTime.Parse("2023-01-01"));
 
             // Act
@@ -263,29 +263,12 @@ namespace StatsHubLoader.Tests.UnitTests.ClickHouse
         }
 
         [Fact]
-        public void Build_SelectWithoutColumns_ThrowsException()
-        {
-            // Arrange
-            ClickHouseQueryBuilder builder = new();
-
-            // Act & Assert
-            ArgumentException ex1 = Assert.Throws<ArgumentException>(() => builder.Select(""));
-            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex1.Message);
-
-            ArgumentException ex2 = Assert.Throws<ArgumentException>(() => builder.Select("   "));
-            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex2.Message);
-
-            ArgumentException ex3 = Assert.Throws<ArgumentException>(() => builder.Select(",,,"));
-            Assert.Equal("Columns cannot be empty. (Parameter 'columns')", ex3.Message);
-        }
-
-        [Fact]
         public void Build_SelectWithComplexExpressions_GeneratesCorrectSql()
         {
             // Arrange
             IQueryBuilder builder = new ClickHouseQueryBuilder()
-                .Select("COUNT(*) as Total, Category")
                 .From("Products")
+                .Select("COUNT(*) as Total", "Category")
                 .Where("Price > {0}", 100)
                 .Where("Stock > 0")
                 .Where("(IsActive = {0} OR Discount > {1})", true, 0.1m);
