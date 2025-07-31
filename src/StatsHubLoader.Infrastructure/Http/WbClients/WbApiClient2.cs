@@ -47,7 +47,7 @@ namespace StatsHubLoader.Infrastructure.Http.WbClients
             ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
 
 
-            TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("questions");
+            TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("feedbacks");
 
             HttpRequestMessage request = MakeQuestionsRequest(
                 authToken: authToken,
