@@ -30,8 +30,8 @@ public static class HttpServiceCollectionExtensions
                 ResiliencePipelineFactory factory = context.ServiceProvider.GetRequiredService<ResiliencePipelineFactory>();
                 factory.ConfigurePipeline(builder);
             });
-
-        services.AddTransient<IWbApiClient,  WbApiClient>();
+        services.AddTransient<IWbApiClient, WbApiClient>();
+        services.AddTransient<IWbApiClient2,  WbApiClient2>();
 
         return services;
     }

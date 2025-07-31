@@ -1,9 +1,10 @@
-using System.Net.Http.Json;
-using System.Text.Json.Nodes;
-using System.Threading.RateLimiting;
 using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
+using System;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using System.Threading.RateLimiting;
 
 namespace StatsHubLoader.Infrastructure.Http.WbClients;
 
@@ -112,12 +113,15 @@ public class WbApiClient(IHttpClientFactory httpClientFactory) : IWbApiClient
         int offset = 0;
         while (true)
         {
+            string uri = $"https://content-api.wildberries.ru/content/v2/object/all?locale=ru&limit={limit}&offset={limit * offset++}";
             HttpRequestMessage request = new(
-                HttpMethod.Get, 
-                $"https://content-api.wildberries.ru/content/v2/object/all?locale=ru&limit={limit}&offset={limit * offset++}");
+                HttpMethod.Get,uri);
             request.Headers.Add("Authorization", authToken.Token);
-            request.AddOptions(rateLimiter);
-            
+            request.AddOptions(
+            rateLimiter: rateLimiter,
+            cacheKey: uri,
+            cacheTtlSeconds: 60*60);
+
             HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
             SubjectsPageDto subjectsPageDto = await response.Content.ReadFromJsonAsync<SubjectsPageDto>(cancellationToken)

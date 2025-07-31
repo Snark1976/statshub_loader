@@ -98,5 +98,46 @@ public static class DebugEndpoints
         })
         .WithName("DebugWbApiClient")
         .WithTags("Debug");
+
+
+
+        app.MapGet("/api/debug/wbApiClient2", async (
+                IRateLimiterProviderFactory rateLimiterProviderFactory,
+                IWbApiClient2 wbApiClient,
+                string methodName,
+                string apiKey,
+                string marketplace = "Wildberries",
+                string taskType = "Base",
+                Guid? sellerId = null,
+                string metaData = "{\"SellerName\":\"Название селлера\"}",
+                CancellationToken cancellationToken = default) =>
+        {
+            IRateLimiterProvider rateLimiterProvider = rateLimiterProviderFactory.CreateProvider();
+
+            MethodInfo? method = wbApiClient.GetType().GetMethod(methodName);
+
+            if (method is null)
+                return Results.Problem("No method found with the specified name.", statusCode: 400);
+
+            SellerTask sellerTask = new(
+                Marketplace: marketplace,
+                TaskType: taskType,
+                SellerId: sellerId ?? Guid.Empty,
+                ApiKey: apiKey,
+                Metadata: metaData
+                );
+
+            WbAuthTokenInfo wbAuthTokenInfo = WbAuthTokenInfo.GetInfo(sellerTask);
+            Task task = (Task)method.Invoke(wbApiClient, [wbAuthTokenInfo, rateLimiterProvider, cancellationToken])!;
+
+            await task.ConfigureAwait(false);
+
+            PropertyInfo? resultProperty = task.GetType().GetProperty("Result");
+            object? result = resultProperty?.GetValue(task);
+
+            return Results.Ok(result);
+        })
+        .WithName("DebugWbApiClient2")
+        .WithTags("Debug");
     }
 }

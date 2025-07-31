@@ -47,6 +47,16 @@ public static class Program
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "StatsHubLoader Debug API", Version = "v1" });
             });
         }
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("AllowAll", policy =>
+            {
+                policy.AllowAnyOrigin()
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
+            });
+        });
+
 
         WebApplication app = builder.Build();
 
@@ -57,6 +67,7 @@ public static class Program
             app.UseSwagger();
             app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "StatsHubLoader Debug API v1"));
             app.UseRouting();
+            app.UseCors("AllowAll");
             app.MapDebugEndpoints();
         }
 
