@@ -101,8 +101,8 @@ public class WbStocksCollector(
         try
         {
             // Delete existing records for the seller
-            WarehouseStock deleteKey = new() { SellerId = _processedStocks[0].SellerId};
-            await repository.DeleteAsync(deleteKey, cancellationToken);
+            WarehouseStock deletePattern = new() { SellerId = _processedStocks[0].SellerId};
+            await repository.DeleteAsync(deletePattern, cancellationToken: cancellationToken);
 
             // Insert new records
             await repository.AddRangeAsync(_processedStocks, cancellationToken);

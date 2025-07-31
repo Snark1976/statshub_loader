@@ -154,11 +154,8 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     /// <returns>The current query builder instance.</returns>
     /// <exception cref="ArgumentException">Thrown if items is null or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown if no query type is set.</exception>
-    public IQueryBuilder Where(List<(string Condition, object[] ConditionParams)> items)
+    public IQueryBuilder Where(List<(string Condition, object[] ConditionParams)> items) 
     {
-        if (items == null || items.Count == 0)
-            throw new ArgumentException("Condition cannot be empty.", nameof(items));
-        
         foreach ((string condition, object[] conditionParams) in items)
             Where(condition, conditionParams);
         return this;
@@ -251,16 +248,17 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     {
         if (_setClauses.Count == 0)
             throw new InvalidOperationException("No fields specified for UPDATE.");
+        
+        if (_whereClauses.Count == 0)
+            throw new InvalidOperationException("WHERE clause is required for UPDATE.");
 
         StringBuilder sqlBuilder = new();
+        
         sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName!)} UPDATE ");
         sqlBuilder.Append(string.Join(", ", _setClauses));
 
-        if (_whereClauses.Count > 0)
-        {
-            sqlBuilder.Append(" WHERE ");
-            sqlBuilder.Append(string.Join(" AND ", _whereClauses));
-        }
+        sqlBuilder.Append(" WHERE ");
+        sqlBuilder.Append(string.Join(" AND ", _whereClauses));
 
         ClearState();
         return sqlBuilder.ToString();
@@ -279,11 +277,8 @@ public class ClickHouseQueryBuilder : IQueryBuilder
         StringBuilder sqlBuilder = new();
         sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName!)} DELETE");
 
-        if (_whereClauses.Count > 0)
-        {
-            sqlBuilder.Append(" WHERE ");
-            sqlBuilder.Append(string.Join(" AND ", _whereClauses));
-        }
+        sqlBuilder.Append(" WHERE ");
+        sqlBuilder.Append(string.Join(" AND ", _whereClauses));
 
         ClearState();
         return sqlBuilder.ToString();
