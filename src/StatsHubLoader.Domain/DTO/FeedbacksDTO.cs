@@ -1,31 +1,31 @@
 ﻿using System.Text.Json.Serialization;
 
 namespace StatsHubLoader.Domain.DTO;
-public record Answer(
+public record AnswerDTO(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("editable")] bool? Editable
 );
 
-public record FeedbackData(
+public record FeedbackDataDTO(
     [property: JsonPropertyName("countUnanswered")] int? CountUnanswered,
     [property: JsonPropertyName("countArchive")] int? CountArchive,
-    [property: JsonPropertyName("feedbacks")] IReadOnlyList<Feedback> Feedbacks
+    [property: JsonPropertyName("feedbacks")] IReadOnlyList<RootFeedbackDTO> Feedbacks
 );
 
-public record Feedback(
+public record FeedbackDTO(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("pros")] string Pros,
     [property: JsonPropertyName("cons")] string Cons,
     [property: JsonPropertyName("productValuation")] int? ProductValuation,
     [property: JsonPropertyName("createdDate")] DateTime? CreatedDate,
-    [property: JsonPropertyName("answer")] Answer Answer,
+    [property: JsonPropertyName("answer")] AnswerDTO Answer,
     [property: JsonPropertyName("state")] string State,
-    [property: JsonPropertyName("productDetails")] ProductDetails ProductDetails,
-    [property: JsonPropertyName("video")] Video Video,
+    [property: JsonPropertyName("productDetails")] ProductDetailsDTO ProductDetails,
+    [property: JsonPropertyName("video")] VideoDTO Video,
     [property: JsonPropertyName("wasViewed")] bool? WasViewed,
-    [property: JsonPropertyName("photoLinks")] IReadOnlyList<PhotoLink> PhotoLinks,
+    [property: JsonPropertyName("photoLinks")] IReadOnlyList<PhotoLinkDTO> PhotoLinks,
     [property: JsonPropertyName("userName")] string UserName,
     [property: JsonPropertyName("matchingSize")] string MatchingSize,
     [property: JsonPropertyName("isAbleSupplierFeedbackValuation")] bool? IsAbleSupplierFeedbackValuation,
@@ -44,12 +44,12 @@ public record Feedback(
     [property: JsonPropertyName("childFeedbackId")] string ChildFeedbackId
 );
 
-public record PhotoLink(
+public record PhotoLinkDTO(
     [property: JsonPropertyName("fullSize")] string FullSize,
     [property: JsonPropertyName("miniSize")] string MiniSize
 );
 
-public record ProductDetails(
+public record ProductDetailsDTO(
     [property: JsonPropertyName("imtId")] int? ImtId,
     [property: JsonPropertyName("nmId")] int? NmId,
     [property: JsonPropertyName("productName")] string ProductName,
@@ -59,14 +59,14 @@ public record ProductDetails(
     [property: JsonPropertyName("size")] string? Size
 );
 
-public record FeedbackDTO(
-    [property: JsonPropertyName("data")] FeedbackData Data,
+public record RootFeedbackDTO(
+    [property: JsonPropertyName("data")] FeedbackDataDTO Data,
     [property: JsonPropertyName("error")] bool? Error,
     [property: JsonPropertyName("errorText")] string ErrorText,
     [property: JsonPropertyName("additionalErrors")] object AdditionalErrors
 );
 
-public record Video(
+public record VideoDTO(
     [property: JsonPropertyName("previewImage")] string PreviewImage,
     [property: JsonPropertyName("link")] string Link,
     [property: JsonPropertyName("durationSec")] int? DurationSec

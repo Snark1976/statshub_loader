@@ -11,17 +11,17 @@ namespace StatsHubLoader.Domain.DTO;
 public record QuestionsData(
     [property: JsonPropertyName("countUnanswered")] int CountUnanswered,
     [property: JsonPropertyName("countArchive")] int CountArchive,
-    [property: JsonPropertyName("questions")] IReadOnlyList<Question> Questions
+    [property: JsonPropertyName("questions")] IReadOnlyList<QuestionDTO> Questions
 );
 
 
-public record Question(
+public record QuestionDTO(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("createdDate")] string CreatedDate,
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("answer")] object Answer,
-    [property: JsonPropertyName("productDetails")] ProductDetails ProductDetails,
+    [property: JsonPropertyName("productDetails")] ProductDetailsDTO ProductDetails,
     [property: JsonPropertyName("wasViewed")] bool WasViewed,
     [property: JsonPropertyName("isWarned")] bool IsWarned
 );
