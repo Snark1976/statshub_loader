@@ -31,7 +31,7 @@ public record ReplacingTestEntity : ITestDbModel
     /// <summary>
     /// Gets or initializes the price of the product.
     /// </summary>
-    [ClickHouseColumn("Decimal(18, 2)")] // Необязательный атрибут
+    [ClickHouseColumn("Decimal(18, 2)")]
     public decimal Price { get; init; }
 
     /// <summary>

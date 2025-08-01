@@ -1,12 +1,11 @@
-namespace StatsHubLoader.Domain.Enums
+namespace StatsHubLoader.Domain.Enums;
+
+public enum ComparisonOperator
 {
-    public enum ComparisonOperator
-    {
-        Equal,
-        Less,
-        More,
-        NotEqual,
-        LessOrEqual,
-        MoreOrEqual
-    }
+    Equal,
+    Less,
+    More,
+    NotEqual,
+    LessOrEqual,
+    MoreOrEqual
 }
