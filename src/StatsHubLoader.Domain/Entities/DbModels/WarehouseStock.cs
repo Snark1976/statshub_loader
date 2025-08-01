@@ -10,16 +10,12 @@ namespace StatsHubLoader.Domain.Entities.DbModels;
 /// Uses attributes from StatsHubLoader.Domain for schema definition.
 /// </summary>
 [PublicAPI]
-[TableName("WarehouseStock")]
-[TableEngine("MergeTree")]
 public record WarehouseStock : IDbModel
 {
-    [ClickHouseColumn("UUID")]
     [OrderBy(1)]
     [DeleteKey(ComparisonOperator.Equal)]
     public Guid SellerId { get; init; } // Seller ID (Stock.seller_id)
 
-    [ClickHouseColumn("String")]
     public string SellerName { get; init; } = string.Empty; // Seller name (Stock.sellerName)
 
     [OrderBy(2)]

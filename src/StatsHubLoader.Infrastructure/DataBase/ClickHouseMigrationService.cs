@@ -60,7 +60,7 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
             }
         }
 
-        _logger.LogInformation("All migrations applied successfully.");
+        _logger.LogInformation("Database models detected and processed: {Count}", modelTypes.Count);
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
     /// <returns>A task representing the asynchronous operation.</returns>
     public async Task ApplyMigrationsAsync<T>(CancellationToken cancellationToken = default) where T : TModel
     {
-        _logger.LogInformation("Applying migrations for type {TypeName}...", typeof(T).Name);
+        _logger.LogDebug("Applying migrations for type {TypeName}...", typeof(T).Name);
         string tableName = DbModelHelper.GetTableName<T>();
         List<(string Name, string Type)> modelColumns = DbModelHelper.GetModelColumns<T>();
 
@@ -80,13 +80,11 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
         if (!tableExists)
         {
             await CreateTableAsync<T>(tableName, modelColumns, cancellationToken);
-            _logger.LogInformation("Table {TableName} created successfully.", tableName);
             return;
         }
 
         List<(string Name, string Type)> existingColumns = await GetTableColumnsAsync(tableName, cancellationToken);
         await ValidateAndUpdateSchemaAsync(tableName, modelColumns, existingColumns, cancellationToken);
-        _logger.LogInformation("Schema for table {TableName} validated and updated.", tableName);
     }
 
     /// <summary>
@@ -248,6 +246,8 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
             _logger.LogWarning("Extra columns found in table {TableName}: {Columns}", 
                 tableName, string.Join(", ", extraColumns.Select(c => c.Name)));
         }
+        _logger.LogDebug("Schema for table {TableName} validated and updated.", tableName);
+        
     }
 
     /// <summary>
@@ -324,7 +324,7 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
             await using ClickHouseCommand cmd = tempConnection.CreateCommand();
             cmd.CommandText = $"CREATE DATABASE IF NOT EXISTS {databaseName}";
             await cmd.ExecuteNonQueryAsync(cancellationToken);
-            _logger.LogInformation("Database {DatabaseName} created or already exists.", databaseName);
+            _logger.LogDebug("Database {DatabaseName} created or already exists.", databaseName);
         }
         catch (Exception ex)
         {
