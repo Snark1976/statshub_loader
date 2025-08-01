@@ -46,5 +46,5 @@ public interface IRepository<T>
     /// <param name="cancellationToken">The cancellation token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="deletePattern"/> is null.</exception>
-    Task DeleteAsync(T deletePattern, string? whereClause = null, CancellationToken cancellationToken = default);
+    Task DeleteAsync(T? deletePattern, string? whereClause = null, CancellationToken cancellationToken = default);
 }
