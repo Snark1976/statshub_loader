@@ -27,7 +27,7 @@ public static class DbModelHelper
     public static string GetTableEngine<T>()
     {
         TableEngineAttribute? engineAttr = typeof(T).GetCustomAttribute<TableEngineAttribute>();
-        return engineAttr?.Engine ?? "MergeTree";
+        return engineAttr?.Engine ?? "MergeTree()";
     }
 
     /// <summary>
@@ -42,7 +42,6 @@ public static class DbModelHelper
                 prop.GetCustomAttribute<ClickHouseColumnAttribute>()?.ColumnType ?? MapToClickHouseType(prop.PropertyType)))
             .ToList();
 
-
     /// <summary>
     /// Retrieves the list of columns to order by from the specified model type.
     /// </summary>
@@ -55,6 +54,24 @@ public static class DbModelHelper
             .OrderBy(p => p.GetCustomAttribute<OrderByAttribute>()?.Order ?? int.MaxValue)
             .Select(p => p.Name)
             .ToList();
+    }
+    
+    /// <summary>
+    /// Retrieves the partition by expression from the model type's attributes.
+    /// </summary>
+    /// <typeparam name="T">The model type to inspect.</typeparam>
+    /// <returns>The partition expression or null if not specified.</returns>
+    public static string? GetPartitionByExpression<T>() => typeof(T).GetCustomAttribute<PartitionByAttribute>()?.PartitionExpression;
+
+    /// <summary>
+    /// Retrieves the property settings from the model type's attributes.
+    /// </summary>
+    /// <typeparam name="T">The model type to inspect.</typeparam>
+    /// <returns>A string of settings or empty string if not specified.</returns>
+    public static string? GetPropertySettings<T>()
+    {
+        SettingsAttribute? attribute = typeof(T).GetCustomAttribute<SettingsAttribute>();
+        return attribute?.Settings.Length > 0 ? string.Join(", ", attribute.Settings) : null;
     }
 
     /// <summary>
@@ -71,6 +88,7 @@ public static class DbModelHelper
         if (type == typeof(string)) return "String";
         if (type == typeof(bool)) return "UInt8"; // Note: ClickHouse uses UInt8 for boolean (0=false, 1=true) as it lacks a native Boolean type.
         if (type == typeof(DateTime)) return "DateTime";
+        if (type == typeof(Guid)) return "UUID";
         if (Nullable.GetUnderlyingType(type) != null)
             return $"Nullable({MapToClickHouseType(Nullable.GetUnderlyingType(type)!)})";
         throw new NotSupportedException($"Type {type.Name} is not supported for ClickHouse mapping.");

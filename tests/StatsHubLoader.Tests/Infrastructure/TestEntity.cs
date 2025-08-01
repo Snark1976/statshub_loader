@@ -8,14 +8,12 @@ namespace StatsHubLoader.Tests.Infrastructure;
 /// Represents a test database model for ClickHouse migration tests.
 /// </summary>
 [PublicAPI]
-[TableName("TestEntities")] // Необязательный атрибут
-[TableEngine("MergeTree")] // Необязательный атрибут
+[PartitionBy("toYYYYMM(Date)")]
 public record TestEntity : ITestDbModel
 {
     /// <summary>
     /// Gets or initializes the seller identifier.
     /// </summary>
-    [ClickHouseColumn("UUID")]  // Необязательный атрибут
     public Guid SellerId { get; init; }
 
     /// <summary>
@@ -30,13 +28,12 @@ public record TestEntity : ITestDbModel
     /// <summary>
     /// Gets or initializes the price of the product.
     /// </summary>
-    [ClickHouseColumn("Decimal(18, 2)")] // Необязательный атрибут
+    [ClickHouseColumn("Decimal(18, 2)")]
     public decimal Price { get; init; }
 
     /// <summary>
     /// Gets or initializes the last change date.
     /// </summary>
-    [ClickHouseColumn("DateTime")]  // Необязательный атрибут
     public DateTime LastChangeDate { get; init; }
 
     /// <summary>

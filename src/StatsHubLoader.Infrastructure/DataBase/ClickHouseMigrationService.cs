@@ -74,13 +74,12 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
         _logger.LogInformation("Applying migrations for type {TypeName}...", typeof(T).Name);
         string tableName = DbModelHelper.GetTableName<T>();
         List<(string Name, string Type)> modelColumns = DbModelHelper.GetModelColumns<T>();
-        List<string> orderByColumns = DbModelHelper.GetOrderByColumns<T>();
+
 
         bool tableExists = await TableExistsAsync(tableName, cancellationToken);
         if (!tableExists)
         {
-            string engine = DbModelHelper.GetTableEngine<T>();
-            await CreateTableAsync(tableName, modelColumns, orderByColumns, engine, cancellationToken);
+            await CreateTableAsync<T>(tableName, modelColumns, cancellationToken);
             _logger.LogInformation("Table {TableName} created successfully.", tableName);
             return;
         }
@@ -128,28 +127,41 @@ public class ClickHouseMigrationService<TModel>(ClickHouseConnection connection,
     /// <summary>
     /// Creates a new table in the database based on the provided schema.
     /// </summary>
+    /// <typeparam name="T">The model type implementing TModel.</typeparam>
     /// <param name="tableName">The name of the table to create.</param>
     /// <param name="columns">The list of column definitions.</param>
-    /// <param name="orderByColumns">The list of columns to order by.</param>
-    /// <param name="engine">The table engine to use.</param>
     /// <param name="cancellationToken">The cancellation token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when no columns are defined.</exception>
-    private async Task CreateTableAsync(string tableName, List<(string Name, string Type)> columns, 
-        List<string> orderByColumns, string engine, CancellationToken cancellationToken)
+    private async Task CreateTableAsync<T>(
+        string tableName, 
+        List<(string Name, string Type)> columns, 
+        CancellationToken cancellationToken)
     {
         if (columns.Count == 0)
             throw new InvalidOperationException($"No columns defined for table {tableName}.");
 
         List<string> columnDefs = columns.Select(c => $"{c.Name} {c.Type}").ToList();
-        string orderBy = orderByColumns.Count != 0 ? $"ORDER BY ({string.Join(", ", orderByColumns)})" : "ORDER BY tuple()";
+        
+        string engine = DbModelHelper.GetTableEngine<T>();
+        
+        List<string> orderByColumns = DbModelHelper.GetOrderByColumns<T>();
+        string orderBy = orderByColumns.Count != 0 
+            ? $"ORDER BY ({string.Join(", ", orderByColumns)})" 
+            : throw new InvalidOperationException($"Sorting is not set (no OrderBy attributes) for table `{tableName}`.");
+        
+        string? partitionBy = DbModelHelper.GetPartitionByExpression<T>();
+        string? settings = DbModelHelper.GetPropertySettings<T>();
+        
         string sql = $"""
             CREATE TABLE IF NOT EXISTS {tableName} (
                 {string.Join(", ", columnDefs)}
-            ) ENGINE = {engine}()
+            ) ENGINE = {engine}
             {orderBy}
-            """.Trim();
-
+            {(!string.IsNullOrEmpty(partitionBy) ? $"PARTITION BY {partitionBy}" : "")}
+            {(!string.IsNullOrEmpty(settings) ? $"SETTINGS {settings}" : "")}
+            """;
+        
         await using ClickHouseCommand cmd = _connection.CreateCommand();
         cmd.CommandText = sql;
         _logger.LogDebug("Executing CREATE TABLE: {Sql}", sql);
