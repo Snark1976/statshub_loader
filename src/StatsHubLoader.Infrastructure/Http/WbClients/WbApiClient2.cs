@@ -10,7 +10,7 @@ using System.Threading.RateLimiting;
 using System.Web;
 namespace StatsHubLoader.Infrastructure.Http.WbClients
 {
-    internal class WbApiClient2(IHttpClientFactory httpClientFactory, ILogger<WbApiClient2> logger) : IWbApiClient2
+    internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient2
     {
         private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
         private const string FeedbacksUri = "https://feedbacks-api.wildberries.ru/api/v1/feedbacks";
