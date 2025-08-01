@@ -114,13 +114,12 @@ public class WbApiClient(IHttpClientFactory httpClientFactory) : IWbApiClient
         while (true)
         {
             string uri = $"https://content-api.wildberries.ru/content/v2/object/all?locale=ru&limit={limit}&offset={limit * offset++}";
-            HttpRequestMessage request = new(
-                HttpMethod.Get,uri);
+            HttpRequestMessage request = new(HttpMethod.Get, uri);
             request.Headers.Add("Authorization", authToken.Token);
             request.AddOptions(
-            rateLimiter: rateLimiter,
-            cacheKey: uri,
-            cacheTtlSeconds: 60*60);
+                rateLimiter: rateLimiter,
+                cacheKey: uri,
+                cacheTtlSeconds: 60*60);
 
             HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 

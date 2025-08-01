@@ -1,33 +1,30 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Threading.Tasks;
+﻿using System.Text.Json.Serialization;
+using JetBrains.Annotations;
 
 namespace StatsHubLoader.Domain.DTO;
 
-
-public record QuestionsData(
+[PublicAPI]
+public record QuestionsDataDto(
     [property: JsonPropertyName("countUnanswered")] int CountUnanswered,
     [property: JsonPropertyName("countArchive")] int CountArchive,
-    [property: JsonPropertyName("questions")] IReadOnlyList<QuestionDTO> Questions
+    [property: JsonPropertyName("questions")] IReadOnlyList<QuestionDto> Questions
 );
 
-
-public record QuestionDTO(
+[PublicAPI]
+public record QuestionDto(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("createdDate")] string CreatedDate,
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("answer")] object Answer,
-    [property: JsonPropertyName("productDetails")] ProductDetailsDTO ProductDetails,
+    [property: JsonPropertyName("productDetails")] ProductDetailsDto ProductDetails,
     [property: JsonPropertyName("wasViewed")] bool WasViewed,
     [property: JsonPropertyName("isWarned")] bool IsWarned
 );
 
-public record QuestionsDTO(
-    [property: JsonPropertyName("data")] QuestionsData Data,
+[PublicAPI]
+public record QuestionsDto(
+    [property: JsonPropertyName("data")] QuestionsDataDto DataDto,
     [property: JsonPropertyName("error")] bool Error,
     [property: JsonPropertyName("errorText")] string ErrorText,
     [property: JsonPropertyName("additionalErrors")] object AdditionalErrors
