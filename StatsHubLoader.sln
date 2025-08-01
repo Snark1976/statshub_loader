@@ -17,13 +17,21 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{25873D94
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StatsHubLoader.Tests", "tests\StatsHubLoader.Tests\StatsHubLoader.Tests.csproj", "{94BD9FF6-D49C-49FA-83D2-DA1ADFB776F5}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Элементы решения", "Элементы решения", "{754FC069-D67B-A9D7-50A1-8D1CA196D8F1}"
+	ProjectSection(SolutionItems) = preProject
+		.env = .env
+		.env.example = .env.example
+		.gitignore = .gitignore
+		compose.prod.yml = compose.prod.yml
+		compose.yml = compose.yml
+		Dockerfile = Dockerfile
+		README.md = README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
-	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{ED042C69-7158-4349-A146-ABA54D7D1A3F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -47,11 +55,17 @@ Global
 		{94BD9FF6-D49C-49FA-83D2-DA1ADFB776F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{94BD9FF6-D49C-49FA-83D2-DA1ADFB776F5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{ED042C69-7158-4349-A146-ABA54D7D1A3F} = {CC9716D7-83D6-426F-B7CA-F42D2C3BDC11}
 		{D105462C-29FE-4C47-BF50-D7328673BE01} = {CC9716D7-83D6-426F-B7CA-F42D2C3BDC11}
 		{38E24BD9-3F22-43EF-B4A3-05A22CF6098D} = {CC9716D7-83D6-426F-B7CA-F42D2C3BDC11}
 		{8CEFFFFA-19D7-49AD-AF2F-9BC613B48C6A} = {CC9716D7-83D6-426F-B7CA-F42D2C3BDC11}
 		{94BD9FF6-D49C-49FA-83D2-DA1ADFB776F5} = {25873D94-14D4-4C56-A665-5A71EF982645}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AC371E4D-F768-452F-9556-73486A1EE640}
 	EndGlobalSection
 EndGlobal

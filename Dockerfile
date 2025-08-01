@@ -10,7 +10,7 @@ RUN dotnet restore
 COPY . .
 
 RUN dotnet publish src/StatsHubLoader.Worker/StatsHubLoader.Worker.csproj -o out
-FROM mcr.microsoft.com/dotnet/runtime:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:9.0
 WORKDIR /app
 COPY --from=build /app/out .
 ENTRYPOINT ["dotnet", "StatsHubLoader.Worker.dll"]
