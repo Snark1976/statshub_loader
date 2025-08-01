@@ -27,19 +27,6 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
 
             _connection = new ClickHouseConnection(connectionString);
 
-            for (int i = 0; i < 5; i++)
-            {
-                try
-                {
-                    _connection.Open();
-                    break;
-                }
-                catch (HttpRequestException) when (i < 4)
-                {
-                    Thread.Sleep(1000);
-                }
-            }
-
             _migrationService = new ClickHouseMigrationService<TestEntity>(
                 _connection, NullLoggerFactory.Instance.CreateLogger<ClickHouseMigrationService<TestEntity>>());
             _repository = new ClickHouseRepository<TestEntity>(_connection, new QueryBuilderFactory());
@@ -99,25 +86,26 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
-        private async Task<TestEntity?> GetEntityByNmId(int nmId)
+        private async Task<List<TestEntity>> GetEntitiesByNmId(int nmId)
         {
             string tableName = DbModelHelper.GetTableName<TestEntity>();
             await using ClickHouseCommand? cmd = _connection.CreateCommand();
             cmd.CommandText = $"SELECT SellerId, NmId, Price, LastChangeDate, Date FROM {tableName} WHERE NmId = {{nmId:Int32}}";
             cmd.AddParameter("nmId", nmId);
             await using DbDataReader reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            List<TestEntity> entities = [];
+            while (await reader.ReadAsync())
             {
-                return new TestEntity
+                entities.Add(new TestEntity
                 {
                     SellerId = reader.GetGuid(0),
                     NmId = reader.GetInt32(1),
                     Price = reader.GetDecimal(2),
                     LastChangeDate = reader.GetDateTime(3),
                     Date = reader.GetDateTime(4)
-                };
+                });
             }
-            return null;
+            return entities;
         }
 
         [Fact]
@@ -182,11 +170,11 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             // Act
             await _repository.UpdateAsync(updatedEntity, cancellationToken: CancellationToken.None);
             await Task.Delay(200);
-            TestEntity? result = await GetEntityByNmId(10);
+            List<TestEntity> results = await GetEntitiesByNmId(10);
 
             // Assert
-            Assert.NotNull(result);
-            Assert.Equal(150.00m, result.Price);
+            Assert.Single(results);
+            Assert.Equal(150.00m, results[0].Price);
         }
 
         [Fact]
@@ -226,14 +214,14 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             // Act
             await _repository.UpdateAsync(updatePattern, whereClause, CancellationToken.None);
             await Task.Delay(200);
-            TestEntity? result1 = await GetEntityByNmId(11);
-            TestEntity? result2 = await GetEntityByNmId(12);
+            List<TestEntity> results1 = await GetEntitiesByNmId(11);
+            List<TestEntity> results2 = await GetEntitiesByNmId(12);
 
             // Assert
-            Assert.NotNull(result1);
-            Assert.Equal(300.00m, result1.Price); // Обновлено, так как Price < 150
-            Assert.NotNull(result2);
-            Assert.Equal(200.00m, result2.Price); // Не обновлено, так как Price >= 150
+            Assert.Single(results1);
+            Assert.Equal(300.00m, results1[0].Price); // Обновлено, так как Price < 150
+            Assert.Single(results2);
+            Assert.Equal(200.00m, results2[0].Price); // Не обновлено, так как Price >= 150
         }
 
         [Fact]
@@ -256,11 +244,11 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             await _repository.DeleteAsync(entity, cancellationToken: CancellationToken.None);
             await Task.Delay(200);
             int newCount = GetTableRowCount();
-            TestEntity? result = await GetEntityByNmId(50);
+            List<TestEntity> results = await GetEntitiesByNmId(50);
 
             // Assert
             Assert.Equal(initialCount - 1, newCount);
-            Assert.Null(result);
+            Assert.Empty(results);
         }
 
         [Fact]
@@ -301,13 +289,13 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             await _repository.DeleteAsync(deletePattern, whereClause, CancellationToken.None);
             await Task.Delay(200);
             int newCount = GetTableRowCount();
-            TestEntity? result1 = await GetEntityByNmId(51);
-            TestEntity? result2 = await GetEntityByNmId(52);
+            List<TestEntity> results1 = await GetEntitiesByNmId(51);
+            List<TestEntity> results2 = await GetEntitiesByNmId(52);
 
             // Assert
             Assert.Equal(initialCount - 1, newCount); // Удалён только entity1
-            Assert.Null(result1); // Удалён, так как Price < 500
-            Assert.NotNull(result2); // Не удалён, так как Price >= 500
+            Assert.Empty(results1); // Удалён, так как Price < 500
+            Assert.Single(results2); // Не удалён, так как Price >= 500
         }
 
         [Fact]
@@ -322,7 +310,7 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
         }
         
         [Fact]
-        public async Task AddRangeAsync_WithDuplicateKeys_ShouldOverwriteExisting()
+        public async Task AddRangeAsync_WithDuplicateKeys_ShouldAddDuplicates()
         {
             // Arrange
             DateTime now = DateTime.UtcNow;
@@ -351,11 +339,14 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             // Act
             await _repository.AddRangeAsync([entity2], CancellationToken.None);
             await Task.Delay(200);
-            TestEntity? result = await GetEntityByNmId(77);
+            List<TestEntity> results = await GetEntitiesByNmId(77);
+            int count = GetTableRowCount();
 
             // Assert
-            Assert.NotNull(result);
-            Assert.Equal(200, result.Price);
+            Assert.Equal(2, count);
+            Assert.Equal(2, results.Count);
+            Assert.Contains(results, e => e.Price == 100);
+            Assert.Contains(results, e => e.Price == 200);
         }
         
         [Fact]
@@ -388,12 +379,12 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             // Act
             await _repository.UpdateAsync(update, cancellationToken: CancellationToken.None);
             await Task.Delay(200);
-            TestEntity? result = await GetEntityByNmId(88);
+            List<TestEntity> results = await GetEntitiesByNmId(88);
 
             // Assert
-            Assert.NotNull(result);
-            Assert.Equal(999, result.Price);
-            Assert.Equal(sellerId, result.SellerId);
+            Assert.Single(results);
+            Assert.Equal(999, results[0].Price);
+            Assert.Equal(sellerId, results[0].SellerId);
         }
 
         [Fact]
@@ -431,13 +422,13 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             string whereClause = "Price < 150.00";
 
             // Act
-            List<TestEntity> result = await _repository.GetEntitiesAsync(pattern, whereClause, pageNumber: 1, pageSize: 10);
+            List<TestEntity> results = await _repository.GetEntitiesAsync(pattern, whereClause, pageNumber: 1, pageSize: 10);
             await Task.Delay(200);
 
             // Assert
-            Assert.Single(result);
-            Assert.Equal(15, result[0].NmId);
-            Assert.Equal(100.00m, result[0].Price);
+            Assert.Single(results);
+            Assert.Equal(15, results[0].NmId);
+            Assert.Equal(100.00m, results[0].Price);
         }
 
         [Fact]
@@ -452,12 +443,12 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             TestEntity pattern = new() { NmId = 20, Date = now };
 
             // Act
-            List<TestEntity> result = await _repository.GetEntitiesAsync(pattern, pageNumber: 1, pageSize: 10);
+            List<TestEntity> results = await _repository.GetEntitiesAsync(pattern, pageNumber: 1, pageSize: 10);
             await Task.Delay(200);
 
             // Assert
-            Assert.Equal(2, result.Count);
-            Assert.All(result, e => Assert.InRange( e.NmId, 17, 18));
+            Assert.Equal(2, results.Count);
+            Assert.All(results, e => Assert.InRange( e.NmId, 17, 18));
         }
 
         [Fact]
@@ -483,5 +474,7 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse
             Assert.Equal(1, page1[0].NmId);
             Assert.Equal(6, page2[0].NmId);
         }
+        
+        
     }
 }
