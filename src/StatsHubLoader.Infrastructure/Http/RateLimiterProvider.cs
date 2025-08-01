@@ -19,7 +19,8 @@ public sealed class RateLimiterProvider : IRateLimiterProvider
     {
         {"content", new LimiterOptions( 5, 1, 650)},
         {"statistics_stocks", new LimiterOptions( 1, 1, 61 * 1000)},
-        {"feedbacks", new LimiterOptions( 6, 1, 400)}
+        {"feedbacks", new LimiterOptions( 6, 1, 400)},
+        {"analytics", new LimiterOptions( 5, 1, 1100)}
 
     }.ToFrozenDictionary();
 
