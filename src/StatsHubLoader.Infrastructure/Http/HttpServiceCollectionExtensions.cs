@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.Http.WbClients;
+using WbApiClient = StatsHubLoader.Infrastructure.Http.WbClient.WbApiClient;
 
 namespace StatsHubLoader.Infrastructure.Http;
 

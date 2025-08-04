@@ -7,7 +7,7 @@ namespace StatsHubLoader.Domain.DTO;
 public record AnswerDto(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("state")] string State,
-    [property: JsonPropertyName("editable")] bool? Editable
+    [property: JsonPropertyName("editable")] bool Editable
 );
 
 [PublicAPI]
@@ -58,7 +58,7 @@ public record PhotoLinkDto(
 [PublicAPI]
 public record ProductDetailsDto(
     [property: JsonPropertyName("imtId")] int? ImtId,
-    [property: JsonPropertyName("nmId")] int? NmId,
+    [property: JsonPropertyName("nmId")] int NmId,
     [property: JsonPropertyName("productName")] string ProductName,
     [property: JsonPropertyName("supplierArticle")] string SupplierArticle,
     [property: JsonPropertyName("supplierName")] string SupplierName,

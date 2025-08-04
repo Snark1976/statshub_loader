@@ -143,6 +143,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     /// </summary>
     /// <param name="pattern">An optional pattern entity to filter results based on SelectKey attributes.</param>
     /// <param name="whereClause">An optional custom WHERE clause to append to the query.</param>
+    /// <param name="orderByClause">Optional custom ORDER BY clause to override default sorting defined by [OrderBy] attributes (e.g., "CreatedAt DESC").</param>
     /// <param name="pageNumber">The page number (1-based).</param>
     /// <param name="pageSize">The number of items per page.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
@@ -151,6 +152,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     public async Task<List<T>> GetEntitiesAsync(
         T? pattern = default,
         string? whereClause = null,
+        string? orderByClause = null,
         int pageNumber = 1,
         int pageSize = 1000,
         CancellationToken cancellationToken = default)
@@ -162,7 +164,8 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
             .Create()
             .From(TableName)
             .Select(ColumnNames)
-            .OrderBy(OrderByProperties)
+            // Используем пользовательскую сортировку, если указана, иначе стандартную
+            .OrderBy(orderByClause is null ? OrderByProperties: [orderByClause]) 
             .Paginate(pageNumber, pageSize);
 
         if (pattern != null)
