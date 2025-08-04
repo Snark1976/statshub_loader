@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using StatsHubLoader.Domain.Entities;
@@ -19,34 +20,25 @@ public static class DebugEndpoints
     public static void MapDebugEndpoints(this WebApplication app)
     {
         app.MapGet("/api/debug/sellerTask", async (
-                HttpContext context,
                 IStatsCollectorFactory collectorFactory,
                 IRateLimiterProviderFactory rateLimiterProviderFactory,
                 string apiKey,
                 string marketplace = "Wildberries",
                 string taskType = "Base",
-                Guid? sellerId = null,
-                string metaData = "{\"SellerName\":\"Название селлера\"}",
+                string sellerId = "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+                string metaData = "{\"SellerName\":\"Test seller\"}",
                 CancellationToken cancellationToken = default) =>
         {
-            SellerTask sellerTask = new(
-                Marketplace: marketplace,
-                TaskType: taskType,
-                SellerId: sellerId ?? Guid.Empty,
-                ApiKey: apiKey,
-                Metadata: metaData
-            );
+            if (!Guid.TryParse(sellerId, out Guid parsedSellerId))
+            {
+                return Results.Problem("Invalid SellerId format.", statusCode: 400);
+            }
 
-            ILogger logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("StatsHubLoader.Worker.Endpoints.DebugEndpoints");
+            SellerTask sellerTask = new(marketplace, taskType, parsedSellerId, apiKey, metaData);
 
             IStatsCollector[] collectors = collectorFactory.CreateCollectors(sellerTask.Marketplace, sellerTask.TaskType);
             if (collectors.Length == 0)
-            {
-                logger.LogWarning("No collectors found for Marketplace: {Marketplace}, TaskType: {TaskType}",
-                    sellerTask.Marketplace, sellerTask.TaskType);
                 return Results.Problem("No collectors found for the specified task.", statusCode: 400);
-            }
 
             IRateLimiterProvider rateLimiter = rateLimiterProviderFactory.CreateProvider();
 
@@ -55,128 +47,133 @@ public static class DebugEndpoints
                 await collector.CollectAsync(sellerTask, rateLimiter, cancellationToken);
             }
 
-            return Results.Ok("SellerTask completed successfully.");
+            return Results.Ok("SellerTask completed successfully. ");
         })
         .WithName("DebugSellerTask")
         .WithTags("Debug");
 
-        app.MapGet("/api/debug/wbApiClient", async (
+        app.MapGet("/api/debug/apiClient", async (
+                HttpContext context,
                 IRateLimiterProviderFactory rateLimiterProviderFactory,
-                IWbApiClient wbApiClient,
+                IServiceProvider serviceProvider,
                 string methodName,
                 string apiKey,
+                string clientType = "WbApiClient",
                 string marketplace = "Wildberries",
                 string taskType = "Base",
-                Guid? sellerId = null,
-                string metaData = "{\"SellerName\":\"Название селлера\"}",
+                string sellerId = "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+                string metaData = "{\"SellerName\":\"Test seller\"}",
+                string? additionalParameters = null,
                 CancellationToken cancellationToken = default) =>
         {
-            IRateLimiterProvider rateLimiterProvider = rateLimiterProviderFactory.CreateProvider();
+            ILogger logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("StatsHubLoader.Worker.Endpoints.DebugEndpoints");
 
-            MethodInfo? method = wbApiClient.GetType().GetMethod(methodName);
-
-            if (method is null)
-                return Results.Problem("No method found with the specified name.", statusCode: 400);
-
-            SellerTask sellerTask = new(
-                Marketplace: marketplace,
-                TaskType: taskType,
-                SellerId: sellerId ?? Guid.Empty,
-                ApiKey: apiKey,
-                Metadata: metaData
-                );
-
-            WbAuthTokenInfo wbAuthTokenInfo = WbAuthTokenInfo.GetInfo(sellerTask);
-            Task task = (Task)method.Invoke(wbApiClient, [wbAuthTokenInfo, rateLimiterProvider, cancellationToken])!;
-
-            await task.ConfigureAwait(false);
-
-            PropertyInfo? resultProperty = task.GetType().GetProperty("Result");
-            object? result = resultProperty?.GetValue(task);
-
-            return Results.Ok(result);
-        })
-        .WithName("DebugWbApiClient")
-        .WithTags("Debug");
-
-
-
-        app.MapGet("/api/debug/wbApiClient2", async (
-            IRateLimiterProviderFactory rateLimiterProviderFactory,
-            IWbApiClient2 wbApiClient,
-            string methodName,
-            string apiKey,
-            string marketplace = "Wildberries",
-            string taskType = "Base",
-            Guid? sellerId = null,
-            string metaData = "{\"SellerName\":\"Название селлера\"}",
-            string? parameters = null,
-            CancellationToken cancellationToken = default) =>
-        {
-            IRateLimiterProvider rateLimiterProvider = rateLimiterProviderFactory.CreateProvider();
-            MethodInfo? method = wbApiClient.GetType().GetMethod(methodName);
-
-            if (method is null)
-                return Results.Problem("No method found with the specified name.", statusCode: 400);
-
-            Dictionary<string, string> paramDict = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(parameters))
+            object? apiClient = clientType switch
             {
-                try
-                {
-                    paramDict = parameters.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                        .Select(p => p.Split(':', 2))
-                        .ToDictionary(kv => kv[0].Trim(), kv => kv[1].Trim());
-                }
-                catch
-                {
-                    return Results.Problem("Invalid parameter format.", statusCode: 400);
-                }
+                "WbApiClient" => serviceProvider.GetService<IWbApiClient>(),
+                "WbApiClient2" => serviceProvider.GetService<IWbApiClient2>(),
+                _ => null
+            };
+            if (apiClient is null)
+            {
+                logger.LogWarning("Invalid client type: {ClientType}", clientType);
+                return Results.Problem("Invalid client type.", statusCode: 400);
             }
 
-            ParameterInfo[] methodParams = method.GetParameters();
-            object?[] invokeParams = new object?[methodParams.Length];
-            for (int i = 0; i < methodParams.Length; i++)
+            MethodInfo? method = apiClient.GetType().GetMethod(methodName);
+            if (method is null)
             {
-                ParameterInfo param = methodParams[i];
-                if (param.ParameterType == typeof(WbAuthTokenInfo))
-                {
-                    invokeParams[i] = WbAuthTokenInfo.GetInfo(new SellerTask(
-                        marketplace, taskType, sellerId ?? Guid.Empty, apiKey, metaData));
-                }
-                else if (param.ParameterType == typeof(IRateLimiterProvider))
-                {
-                    invokeParams[i] = rateLimiterProvider;
-                }
-                else if (param.ParameterType == typeof(CancellationToken))
-                {
-                    invokeParams[i] = cancellationToken;
-                }
-                else if (!param.IsOptional && !paramDict.ContainsKey(param.Name!))
-                {
-                    return Results.Problem($"Missing parameter: {param.Name}", statusCode: 400);
-                }
-                else
-                {
-                    try
-                    {
-                        invokeParams[i] = paramDict.TryGetValue(param.Name!, out var value)
-                            ? Convert.ChangeType(value, param.ParameterType)
-                            : param.DefaultValue;
-                    }
-                    catch
-                    {
-                        return Results.Problem($"Invalid value for {param.Name}", statusCode: 400);
-                    }
-                }
+                logger.LogWarning("No method found: {MethodName} for client type: {ClientType}", methodName, clientType);
+                return Results.Problem("No method found with the specified name.", statusCode: 400);
             }
 
-            Task task = (Task)method.Invoke(wbApiClient, invokeParams)!;
+            if (!Guid.TryParse(sellerId, out Guid parsedSellerId))
+            {
+                logger.LogWarning("Invalid SellerId format: {SellerId}", sellerId);
+                return Results.Problem("Invalid SellerId format.", statusCode: 400);
+            }
+
+            SellerTask sellerTask = new(marketplace, taskType, parsedSellerId, apiKey, metaData);
+
+            IRateLimiterProvider rateLimiterProvider = rateLimiterProviderFactory.CreateProvider();
+            object?[]? invokeParams = 
+                PrepareMethodParameters(method, sellerTask, rateLimiterProvider, additionalParameters, logger, cancellationToken);
+            if (invokeParams is null)
+            {
+                logger.LogWarning("Failed to prepare parameters for method: {MethodName}", methodName);
+                return Results.Problem("Invalid parameter format or missing required parameters.", statusCode: 400);
+            }
+
+            Task task = (Task)method.Invoke(apiClient, invokeParams)!;
             await task.ConfigureAwait(false);
             object? result = task.GetType().GetProperty("Result")?.GetValue(task);
             return Results.Ok(result);
         })
-        .WithName("DebugWbApiClient2")
+        .WithName("DebugApiClient")
         .WithTags("Debug");
+    }
+
+    /// <summary>
+    /// Prepares parameters for invoking a method on an API client.
+    /// </summary>
+    /// <param name="method">The method to invoke.</param>
+    /// <param name="sellerTask">The seller task containing authentication information.</param>
+    /// <param name="rateLimiterProvider">The rate limiter provider for API requests.</param>
+    /// <param name="parameters">Optional JSON string of parameters in key:value format.</param>
+    /// <param name="logger">The logger for error reporting.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An array of parameters for method invocation, or null if parameters are invalid.</returns>
+    private static object?[]? PrepareMethodParameters(
+        MethodInfo method,
+        SellerTask sellerTask,
+        IRateLimiterProvider rateLimiterProvider,
+        string? parameters,
+        ILogger logger,
+        CancellationToken cancellationToken )
+    {
+        Dictionary<string, string> paramDict = new();
+        if (!string.IsNullOrEmpty(parameters))
+        {
+            try
+            {
+                paramDict = JsonSerializer.Deserialize<Dictionary<string, string>>(parameters)
+                    ?? throw new JsonException("Deserialized parameters are null.");
+            }
+            catch (JsonException ex)
+            {
+                logger.LogWarning(ex, "Failed to parse parameters: {Parameters}", parameters);
+                return null;
+            }
+        }
+
+        ParameterInfo[] methodParams = method.GetParameters();
+        object?[] invokeParams = new object?[methodParams.Length];
+
+        for (int i = 0; i < methodParams.Length; i++)
+        {
+            ParameterInfo param = methodParams[i];
+            try
+            {
+                invokeParams[i] = param.ParameterType switch
+                {
+                    {} t when t == typeof(WbAuthTokenInfo) => WbAuthTokenInfo.GetInfo(sellerTask),
+                    {} t when t == typeof(IRateLimiterProvider) => rateLimiterProvider,
+                    {} t when t == typeof(CancellationToken) => cancellationToken,
+                    _ => paramDict.TryGetValue(param.Name!, out string? value)
+                        ? Convert.ChangeType(value, param.ParameterType)
+                        : param.IsOptional
+                            ? param.DefaultValue
+                            : throw new InvalidOperationException($"Missing parameter: {param.Name}")
+                };
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Invalid value for parameter: {ParameterName}", param.Name);
+                return null;
+            }
+        }
+
+        return invokeParams;
     }
 }

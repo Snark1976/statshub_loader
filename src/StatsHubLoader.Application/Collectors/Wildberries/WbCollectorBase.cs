@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
-using System.IdentityModel.Tokens.Jwt;
-
 
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
@@ -13,7 +11,7 @@ public abstract class WbCollectorBase(ILogger<WbCollectorBase> logger) : IStatsC
         WbAuthTokenInfo authToken = WbAuthTokenInfo.GetInfo(sellerTask);
         await CollectDataAsync(authToken, limiterProvider, cancellationToken);
         await ProcessDataAsync(authToken, cancellationToken);
-        await SaveToDatabaseAsync(cancellationToken);
+        await SaveToDatabaseAsync(authToken ,cancellationToken);
     }
 
     protected virtual async Task CollectDataAsync(
@@ -31,7 +29,7 @@ public abstract class WbCollectorBase(ILogger<WbCollectorBase> logger) : IStatsC
         await Task.CompletedTask;
     }
 
-    protected virtual async Task SaveToDatabaseAsync(CancellationToken cancellationToken)
+    protected virtual async Task SaveToDatabaseAsync(WbAuthTokenInfo authToken, CancellationToken cancellationToken)
     {
         logger.LogInformation("Заглушка: сохранение в DataBase");
         await Task.CompletedTask;

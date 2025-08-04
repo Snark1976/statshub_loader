@@ -23,18 +23,6 @@ public interface IWbApiClient2
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Асинхронно получает список вопросов из API маркетплейса.
-    /// </summary>
-    /// <param name="authToken">Токен авторизации для доступа к API.</param>
-    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
-    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
-    /// <returns>Список объектов <see cref="QuestionDto"/>, представляющих вопросы.</returns>
-    Task<List<QuestionDto>> FetchQuestionsAsync(
-        WbAuthTokenInfo authToken,
-        IRateLimiterProvider limiterProvider,
-        CancellationToken cancellationToken);
-
-    /// <summary>
     /// Асинхронно получает список заказов из API маркетплейса за указанный период.
     /// </summary>
     /// <param name="from">Дата начала периода для выборки заказов.</param>

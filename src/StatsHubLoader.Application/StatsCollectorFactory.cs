@@ -17,12 +17,14 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
 
     private IStatsCollector[] CreateWbProCollectors() =>
     [
-        CreateCollector("wbStocks")
+        CreateCollector("wbStocks"),
+        CreateCollector("wbQuestions"),
     ];
     
     private IStatsCollector[] CreateWbBaseCollectors() =>
     [
         CreateCollector("wbStocks"),
+        CreateCollector("wbQuestions"),
     ];
 
     private IStatsCollector CreateCollector(string key) =>

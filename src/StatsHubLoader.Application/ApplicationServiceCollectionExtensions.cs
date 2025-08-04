@@ -13,6 +13,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IStatsCollectorFactory, StatsCollectorFactory>();
         
         services.AddKeyedScoped<IStatsCollector, WbStocksCollector>("wbStocks");
+        services.AddKeyedScoped<IStatsCollector, WbQuestionsCollector>("wbQuestions");
         return services;
     }
 }

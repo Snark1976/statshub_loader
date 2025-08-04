@@ -27,19 +27,19 @@ public class WbStocksCollector(
         Task cardsTask = Task.Run(async () =>
         {
             _cards = await wbApiClient.FetchCardsAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogInformation("Fetched {Count} cards.", _cards.Count);
+            logger.LogDebug("Fetched {Count} cards.", _cards.Count);
         }, cancellationToken);
 
         Task stocksTask = Task.Run(async () =>
         {
             _stocks = await wbApiClient.FetchBalancesInStocksAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogInformation("Fetched {Count} stocks.", _stocks.Count);
+            logger.LogDebug("Fetched {Count} stocks.", _stocks.Count);
         }, cancellationToken);
 
         Task subjectsTask = Task.Run(async () =>
         {
             _subjects = await wbApiClient.FetchSubjectsAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogInformation("Fetched {Count} subjects.", _subjects.Count);
+            logger.LogDebug("Fetched {Count} subjects.", _subjects.Count);
         }, cancellationToken);
 
         await Task.WhenAll(cardsTask, stocksTask, subjectsTask);
@@ -79,39 +79,38 @@ public class WbStocksCollector(
                 TagCustom = string.Empty
             };
         }).Where(bis => bis is not null).Cast<WarehouseStock>().ToList();
-        logger.LogInformation("Collected {Count} stocks.", _processedStocks.Count);
+        logger.LogDebug("Collected {Count} stocks.", _processedStocks.Count);
         return Task.CompletedTask;
     }
 
     /// <summary>
     /// Deletes existing records for the seller from the database and saves the processed stocks.
     /// </summary>
+    /// <param name="authToken"></param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    protected override async Task SaveToDatabaseAsync(CancellationToken cancellationToken)
+    protected override async Task SaveToDatabaseAsync(WbAuthTokenInfo authToken,  CancellationToken cancellationToken)
     {
         if (_processedStocks.Count == 0)
         {
-            logger.LogInformation("No stocks to save for SellerId: {SellerId}", _processedStocks.FirstOrDefault()?.SellerId);
+            logger.LogInformation("No stocks to save for SellerId: {SellerId}", authToken.SellerId);
             return;
         }
-
-        Guid sellerId = _processedStocks.First().SellerId;
-
+        
         try
         {
             // Delete existing records for the seller
-            WarehouseStock deletePattern = new() { SellerId = _processedStocks[0].SellerId};
+            WarehouseStock deletePattern = new() { SellerId = authToken.SellerId};
             await repository.DeleteAsync(deletePattern, cancellationToken: cancellationToken);
 
             // Insert new records
             await repository.AddRangeAsync(_processedStocks, cancellationToken);
 
-            logger.LogInformation("Successfully saved {Count} stocks for SellerId: {SellerId}", _processedStocks.Count, sellerId);
+            logger.LogInformation("Successfully saved {Count} stocks for SellerId: {SellerId}", _processedStocks.Count, authToken.SellerId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error saving stocks for SellerId: {SellerId}", sellerId);
+            logger.LogError(ex, "Error saving stocks for SellerId: {SellerId}", authToken.SellerId);
             throw;
         }
     }
