@@ -51,7 +51,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         DateTime to,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(authToken, nameof(authToken));
         ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
@@ -71,10 +71,10 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         return updates;
     }
     public async Task<List<SupplyReportDTO>> FetchSupplyReportAsync(
-    DateTime from,
+    DateTime dateFrom,
     WbAuthTokenInfo authToken,
     IRateLimiterProvider limiterProvider,
-    CancellationToken cancellationToken)
+    CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(authToken, nameof(authToken));
         ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
@@ -84,7 +84,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         HttpRequestMessage request = MakeSupplyReportRequest(
             authToken: authToken,
             rateLimiter: rateLimiter,
-            dateFrom: from);
+            dateFrom: dateFrom);
 
 
         HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
@@ -120,7 +120,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
 
 
     public async Task<List<SalesReportDTO>> FetchSalesReportAsync(
-     DateTime from,
+     DateTime dateFrom,
      WbAuthTokenInfo authToken,
      IRateLimiterProvider limiterProvider,
      CancellationToken cancellationToken)
@@ -133,7 +133,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         HttpRequestMessage request = MakeSalesReportRequest(
             authToken: authToken,
             rateLimiter: rateLimiter,
-            dateFrom: from,
+            dateFrom: dateFrom,
             flag: null);
 
 
