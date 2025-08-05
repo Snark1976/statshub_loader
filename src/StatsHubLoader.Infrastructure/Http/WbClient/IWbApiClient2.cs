@@ -46,4 +46,5 @@ public interface IWbApiClient2
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);
+
 }
