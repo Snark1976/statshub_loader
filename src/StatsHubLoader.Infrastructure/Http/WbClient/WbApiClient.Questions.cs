@@ -96,7 +96,7 @@ public partial class WbApiClient
         };
         HttpRequestMessage request = new(HttpMethod.Get, uriBuilder.Uri);
         request.Headers.Add("Authorization", authToken.Token);
-        request.AddOptions(rateLimiter, successStatusCodes: [200, 400]);
+        request.AddOptions(rateLimiter);
 
         return request;
     }
