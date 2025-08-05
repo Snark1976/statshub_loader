@@ -4,6 +4,7 @@ using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Entities.DbModels;
 using StatsHubLoader.Domain.Interfaces;
+using StatsHubLoader.Infrastructure.Http.WbClient;
 using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Application.Collectors.Wildberries;
@@ -27,19 +28,19 @@ public class WbStocksCollector(
         Task cardsTask = Task.Run(async () =>
         {
             _cards = await wbApiClient.FetchCardsAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogDebug("Fetched {Count} cards.", _cards.Count);
+            logger.LogInformation("Fetched {Count} cards.", _cards.Count);
         }, cancellationToken);
 
         Task stocksTask = Task.Run(async () =>
         {
             _stocks = await wbApiClient.FetchBalancesInStocksAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogDebug("Fetched {Count} stocks.", _stocks.Count);
+            logger.LogInformation("Fetched {Count} stocks.", _stocks.Count);
         }, cancellationToken);
 
         Task subjectsTask = Task.Run(async () =>
         {
             _subjects = await wbApiClient.FetchSubjectsAsync(authToken, limiterProvider, cancellationToken);
-            logger.LogDebug("Fetched {Count} subjects.", _subjects.Count);
+            logger.LogInformation("Fetched {Count} subjects.", _subjects.Count);
         }, cancellationToken);
 
         await Task.WhenAll(cardsTask, stocksTask, subjectsTask);
@@ -79,7 +80,7 @@ public class WbStocksCollector(
                 TagCustom = string.Empty
             };
         }).Where(bis => bis is not null).Cast<WarehouseStock>().ToList();
-        logger.LogDebug("Collected {Count} stocks.", _processedStocks.Count);
+        logger.LogInformation("Collected {Count} stocks.", _processedStocks.Count);
         return Task.CompletedTask;
     }
 

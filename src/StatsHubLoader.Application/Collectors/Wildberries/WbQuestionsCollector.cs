@@ -4,7 +4,7 @@ using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Entities.DbModels;
 using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure.Http.WbClients;
+using StatsHubLoader.Infrastructure.Http.WbClient;
 
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
@@ -30,14 +30,14 @@ public class WbQuestionsCollector(
         {
             DateTime from = await GetDateFromAsync(authToken);
             _answeredQuestions = await wbApiClient.FetchQuestionsAsync(from, true, authToken, limiterProvider, cancellationToken);
-            logger.LogDebug("Fetched {Count} questions.", _cards.Count);
+            logger.LogInformation("Fetched {Count} answered questions.", _answeredQuestions.Count);
         }, cancellationToken);   
         
         Task unAnsweredQuestionsTask = Task.Run(async () =>
         {
             DateTime from = await GetDateFromAsync(authToken);
             _unAnsweredQuestions = await wbApiClient.FetchQuestionsAsync(from, false, authToken, limiterProvider, cancellationToken);
-            logger.LogDebug("Fetched {Count} questions.", _cards.Count);
+            logger.LogInformation("Fetched {Count} unanswered questions.", _unAnsweredQuestions.Count);
         }, cancellationToken);     
         
         Task cardsTask = Task.Run(async () =>
@@ -104,7 +104,7 @@ public class WbQuestionsCollector(
             .Where(question => question is not null)
             .Cast<Question>()
             .ToList();
-        logger.LogDebug("Collected {Count} questions.", _processedQuestions.Count);
+        logger.LogInformation("Collected {Count} questions.", _processedQuestions.Count);
         return Task.CompletedTask;
     }
 
@@ -126,11 +126,11 @@ public class WbQuestionsCollector(
         {
             await repository.AddRangeAsync(_processedQuestions, cancellationToken);
 
-            logger.LogInformation("Successfully saved {Count} stocks for SellerId: {SellerId}", _processedQuestions.Count, authToken.SellerId);
+            logger.LogInformation("Successfully saved {Count} questions for SellerId: {SellerId}", _processedQuestions.Count, authToken.SellerId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error saving stocks for SellerId: {SellerId}", authToken.SellerId);
+            logger.LogError(ex, "Error saving questions for SellerId: {SellerId}", authToken.SellerId);
             throw;
         }
     }

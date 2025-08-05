@@ -8,10 +8,12 @@ public abstract class WbCollectorBase(ILogger<WbCollectorBase> logger) : IStatsC
 {
     public async Task CollectAsync(SellerTask sellerTask, IRateLimiterProvider limiterProvider , CancellationToken cancellationToken)
     {
+        logger.LogInformation("Collecting started");
         WbAuthTokenInfo authToken = WbAuthTokenInfo.GetInfo(sellerTask);
         await CollectDataAsync(authToken, limiterProvider, cancellationToken);
         await ProcessDataAsync(authToken, cancellationToken);
         await SaveToDatabaseAsync(authToken ,cancellationToken);
+        logger.LogInformation("Collecting finished");
     }
 
     protected virtual async Task CollectDataAsync(

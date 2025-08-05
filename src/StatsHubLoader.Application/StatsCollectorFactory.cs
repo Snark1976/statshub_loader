@@ -11,6 +11,7 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
         {
             ("Wildberries", "Base") =>CreateWbBaseCollectors() ,
             ("Wildberries", "Pro") => CreateWbProCollectors(),
+            ("Test", "Test") => CreateTestCollectors(),
             _ => throw new NotSupportedException($"Task {taskType} for {marketplace} is not supported.")
         };
     }
@@ -19,12 +20,21 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     [
         CreateCollector("wbStocks"),
         CreateCollector("wbQuestions"),
+        CreateCollector("wbFeedbacks")
+        
     ];
     
     private IStatsCollector[] CreateWbBaseCollectors() =>
     [
         CreateCollector("wbStocks"),
         CreateCollector("wbQuestions"),
+        CreateCollector("wbFeedbacks")
+        
+    ];
+    
+    private IStatsCollector[] CreateTestCollectors() =>
+    [
+        CreateCollector("wbFeedbacks")
     ];
 
     private IStatsCollector CreateCollector(string key) =>

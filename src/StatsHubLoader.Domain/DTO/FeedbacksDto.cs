@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 using JetBrains.Annotations;
 
 namespace StatsHubLoader.Domain.DTO;
@@ -23,23 +24,23 @@ public record FeedbackDto(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("pros")] string Pros,
     [property: JsonPropertyName("cons")] string Cons,
-    [property: JsonPropertyName("productValuation")] int? ProductValuation,
-    [property: JsonPropertyName("createdDate")] DateTime? CreatedDate,
-    [property: JsonPropertyName("answer")] AnswerDto Answer,
+    [property: JsonPropertyName("productValuation")] int ProductValuation,
+    [property: JsonPropertyName("createdDate")] DateTime CreatedDate,
+    [property: JsonPropertyName("answer")] AnswerDto? Answer,
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("productDetails")] ProductDetailsDto ProductDetails,
-    [property: JsonPropertyName("video")] VideoDto Video,
-    [property: JsonPropertyName("wasViewed")] bool? WasViewed,
+    [property: JsonPropertyName("video")] JsonElement Video,
+    [property: JsonPropertyName("wasViewed")] bool WasViewed,
     [property: JsonPropertyName("photoLinks")] IReadOnlyList<PhotoLinkDto> PhotoLinks,
     [property: JsonPropertyName("userName")] string UserName,
-    [property: JsonPropertyName("matchingSize")] string MatchingSize,
+    [property: JsonPropertyName("matchingSize")] string? MatchingSize,
     [property: JsonPropertyName("isAbleSupplierFeedbackValuation")] bool? IsAbleSupplierFeedbackValuation,
     [property: JsonPropertyName("supplierFeedbackValuation")] int? SupplierFeedbackValuation,
     [property: JsonPropertyName("isAbleSupplierProductValuation")] bool? IsAbleSupplierProductValuation,
     [property: JsonPropertyName("supplierProductValuation")] int? SupplierProductValuation,
     [property: JsonPropertyName("isAbleReturnProductOrders")] bool? IsAbleReturnProductOrders,
     [property: JsonPropertyName("returnProductOrdersDate")] DateTime? ReturnProductOrdersDate,
-    [property: JsonPropertyName("bables")] IReadOnlyList<string> Bables,
+    [property: JsonPropertyName("bables")] IReadOnlyList<string>? Bables,
     [property: JsonPropertyName("lastOrderShkId")] long? LastOrderShkId,
     [property: JsonPropertyName("lastOrderCreatedAt")] DateTime? LastOrderCreatedAt,
     [property: JsonPropertyName("color")] string Color,
@@ -63,7 +64,7 @@ public record ProductDetailsDto(
     [property: JsonPropertyName("supplierArticle")] string SupplierArticle,
     [property: JsonPropertyName("supplierName")] string SupplierName,
     [property: JsonPropertyName("brandName")] string BrandName,
-    [property: JsonPropertyName("size")] string? Size
+    [property: JsonPropertyName("size")] string Size
 );
 
 [PublicAPI]
@@ -73,11 +74,3 @@ public record RootFeedbackDto(
     [property: JsonPropertyName("errorText")] string ErrorText,
     [property: JsonPropertyName("additionalErrors")] object AdditionalErrors
 );
-
-[PublicAPI]
-public abstract record VideoDto(
-    [property: JsonPropertyName("previewImage")] string PreviewImage,
-    [property: JsonPropertyName("link")] string Link,
-    [property: JsonPropertyName("durationSec")] int? DurationSec
-);
-

@@ -2,7 +2,7 @@
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.Http.WbClients;
+namespace StatsHubLoader.Infrastructure.Http.WbClient;
 
 /// <summary>
 /// Интерфейс для взаимодействия с API маркетплейса (Wildberries).
@@ -10,18 +10,6 @@ namespace StatsHubLoader.Infrastructure.Http.WbClients;
 /// </summary>
 public interface IWbApiClient2
 {
-    /// <summary>
-    /// Асинхронно получает список отзывов (feedback) из API маркетплейса.
-    /// </summary>
-    /// <param name="authToken">Токен авторизации для доступа к API.</param>
-    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
-    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
-    /// <returns>Список объектов <see cref="RootFeedbackDto"/>, представляющих отзывы.</returns>
-    Task<List<FeedbackDto>> FetchFeedbacksAsync(
-        WbAuthTokenInfo authToken,
-        IRateLimiterProvider limiterProvider,
-        CancellationToken cancellationToken);
-
     /// <summary>
     /// Асинхронно получает список заказов из API маркетплейса за указанный период.
     /// </summary>

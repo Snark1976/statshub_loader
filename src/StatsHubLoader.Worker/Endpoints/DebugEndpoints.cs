@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
+using StatsHubLoader.Infrastructure.Http.WbClient;
 using StatsHubLoader.Infrastructure.Http.WbClients;
 
 namespace StatsHubLoader.Worker.Endpoints;

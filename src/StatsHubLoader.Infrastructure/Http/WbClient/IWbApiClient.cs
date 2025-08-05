@@ -2,7 +2,7 @@ using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.Http.WbClients;
+namespace StatsHubLoader.Infrastructure.Http.WbClient;
 
 /// <summary>
 /// HTTP client for interacting with the Wildberries API.
@@ -55,6 +55,22 @@ public interface IWbApiClient
     /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
     /// <returns>A task that returns a list of <see cref="QuestionDto"/> objects representing questions.</returns>
     Task<List<QuestionDto>> FetchQuestionsAsync(
+        DateTime from,
+        bool isAnswered,
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Asynchronously fetches a list of feedbacks from the Wildberries API.
+    /// </summary>
+    /// <param name="from">The date from which feedbacks should be retrieved.</param>
+    /// <param name="isAnswered">Indicates whether to fetch only answered feedbacks (true) or unanswered feedbacks (false).</param>
+    /// <param name="authToken">The authentication token for accessing the Wildberries API.</param>
+    /// <param name="limiterProvider">The rate limiter provider to control the frequency of API requests.</param>
+    /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
+    /// <returns>A task that returns a list of <see cref="QuestionDto"/> objects representing questions.</returns>
+    Task<List<FeedbackDto>> FetchFeedbacksAsync(
         DateTime from,
         bool isAnswered,
         WbAuthTokenInfo authToken,

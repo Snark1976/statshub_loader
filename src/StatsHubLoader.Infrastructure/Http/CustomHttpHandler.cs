@@ -166,7 +166,7 @@ public sealed class CustomHttpHandler(
             byte[] serializedResponse = JsonSerializer.SerializeToUtf8Bytes(cachedResponse);
             cancellationToken.ThrowIfCancellationRequested();
             await cache.SetAsync(cacheKey, serializedResponse, cacheOptions, cancellationToken);
-            logger.LogInformation("Cached response for key {CacheKey} with expiry {Expiry}",
+            logger.LogDebug("Cached response for key {CacheKey} with expiry {Expiry}",
                 cacheKey, cacheOptions.AbsoluteExpirationRelativeToNow?.ToString() ?? "none");
         }
         catch (Exception ex)
