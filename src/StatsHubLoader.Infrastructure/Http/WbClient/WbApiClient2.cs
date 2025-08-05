@@ -16,6 +16,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
     private const string QuestionsUri = "https://feedbacks-api.wildberries.ru/api/v1/questions";
     private const string OrdersUri = "https://statistics-api.wildberries.ru/api/v1/supplier/orders";
     private const string PromotionCostsUri = "https://advert-api.wildberries.ru/adv/v1/upd";
+    private const string SalesReportUri = "https://statistics-api.wildberries.ru/api/v1/supplier/sales";
     private const string SupplyReportUri = "https://statistics-api.wildberries.ru/api/v1/supplier/incomes";
     private const string FinancialReport = "https://statistics-api.wildberries.ru/api/v5/supplier/reportDetailByPeriod";
     private const string BaseAnalyticsUrl = "https://seller-analytics-api.wildberries.ru/api/v1";
@@ -118,7 +119,59 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
     }
 
 
-    
+    public async Task<List<SalesReportDTO>> FetchSalesReportAsync(
+     DateTime from,
+     WbAuthTokenInfo authToken,
+     IRateLimiterProvider limiterProvider,
+     CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(authToken, nameof(authToken));
+        ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
+
+        TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("reports");
+
+        HttpRequestMessage request = MakeSalesReportRequest(
+            authToken: authToken,
+            rateLimiter: rateLimiter,
+            dateFrom: from,
+            flag: null);
+
+
+        HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+
+
+        string rawResponse = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        List<SalesReportDTO> reportData = await response.Content.ReadFromJsonAsync<List<SalesReportDTO>>(cancellationToken)
+            ?? throw new InvalidOperationException("Failed to deserialize sales report response");
+
+        return reportData;
+    }
+    private static HttpRequestMessage MakeSalesReportRequest(
+       WbAuthTokenInfo authToken,
+       TokenBucketRateLimiter rateLimiter,
+       DateTime dateFrom,
+       int? flag = null)
+    {
+
+        UriBuilder uriBuilder = new(SalesReportUri);
+        var query = HttpUtility.ParseQueryString(string.Empty);
+
+        query["dateFrom"] = dateFrom.ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+        if (flag.HasValue)
+        {
+            query["flag"] = flag.Value.ToString();
+        }
+
+        uriBuilder.Query = query.ToString();
+
+        HttpRequestMessage request = new(HttpMethod.Get, uriBuilder.Uri);
+        request.Headers.Add("Authorization", authToken.Token);
+        request.AddOptions(rateLimiter);
+
+        return request;
+    }
 
     public async Task<List<FinancialReportDTO>> FetchFinancialReportAsync(
         DateTime dateFrom,
