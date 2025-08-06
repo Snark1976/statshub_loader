@@ -13,7 +13,6 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
 {
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
     private const string PromotionCostsUri = "https://advert-api.wildberries.ru/adv/v1/upd";
-    private const string SupplyReportUri = "https://statistics-api.wildberries.ru/api/v1/supplier/incomes";
 
 
     public async Task<List<PromotionCostDto>> FetchPromotionCostsAsync(
@@ -40,53 +39,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
                                          ?? throw new InvalidOperationException("Failed to deserialize promotion costs response");
         return updates;
     }
-    public async Task<List<SupplyReportDTO>> FetchSupplyReportAsync(
-    DateTime from,
-    WbAuthTokenInfo authToken,
-    IRateLimiterProvider limiterProvider,
-    CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(authToken, nameof(authToken));
-        ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
-
-        TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("reports");
-
-        HttpRequestMessage request = MakeSupplyReportRequest(
-            authToken: authToken,
-            rateLimiter: rateLimiter,
-            dateFrom: from);
-
-
-        HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-
-
-        string rawResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-
-        List<SupplyReportDTO> reportData = await response.Content.ReadFromJsonAsync<List<SupplyReportDTO>>(cancellationToken)
-            ?? throw new InvalidOperationException("Failed to deserialize supply report response");
-
-        return reportData;
-    }
-    private static HttpRequestMessage MakeSupplyReportRequest(
-        WbAuthTokenInfo authToken,
-        TokenBucketRateLimiter rateLimiter,
-        DateTime dateFrom)
-    {
-
-        UriBuilder uriBuilder = new(SupplyReportUri);
-        var query = HttpUtility.ParseQueryString(string.Empty);
-
-        // Обязательный параметр
-        query["dateFrom"] = dateFrom.ToString("yyyy-MM-ddTHH:mm:ssZ"); // RFC3339 format
-
-        uriBuilder.Query = query.ToString();
-
-        HttpRequestMessage request = new(HttpMethod.Get, uriBuilder.Uri);
-        request.Headers.Add("Authorization", authToken.Token);
-        request.AddOptions(rateLimiter);
-
-        return request;
-    }
+    
 
 
     

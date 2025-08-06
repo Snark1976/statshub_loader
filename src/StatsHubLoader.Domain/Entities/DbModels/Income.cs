@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace StatsHubLoader.Domain.Entities.DbModels
 {
-    public record OrderDto : IDbModel
+    public record Income : IDbModel
     {
         [SelectKey(ComparisonOperator.Equal)]
         [OrderBy(1)]

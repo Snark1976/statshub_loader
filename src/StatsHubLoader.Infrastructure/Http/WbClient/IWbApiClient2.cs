@@ -29,10 +29,5 @@ public interface IWbApiClient2
         CancellationToken cancellationToken = default);
 
 
-    Task<List<SupplyReportDTO>> FetchSupplyReportAsync(
-        DateTime from,
-        WbAuthTokenInfo authToken,
-        IRateLimiterProvider limiterProvider,
-        CancellationToken cancellationToken);
 
 }

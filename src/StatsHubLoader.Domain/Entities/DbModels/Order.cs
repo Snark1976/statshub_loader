@@ -59,8 +59,6 @@ namespace StatsHubLoader.Domain.Entities.DbModels
 
         public string StatusCustom { get; init; } = string.Empty; // Custom status
 
-        public string NmIdNameFormula { get; init; } = string.Empty; //Артикул (Имя артикула)
-
-        public string BarcodeTechSizeFormula { get; init; } = string.Empty;  //Баркод (Размер)
+        
     }
 }
