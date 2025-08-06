@@ -89,6 +89,7 @@ public interface IWbApiClient
     /// <returns>—писок объектов <see cref="OrderDto"/>, представл€ющих заказы.</returns>
     /// 
     Task<List<SalesReportDTO>> FetchSalesReportAsync(
+        DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);
@@ -103,6 +104,7 @@ public interface IWbApiClient
     /// <returns>—писок объектов <see cref="OrderDto"/>, представл€ющих заказы.</returns>
     /// 
     Task<List<OrderDto>> FetchOrdersAsync(
+        DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);

@@ -37,11 +37,11 @@ namespace StatsHubLoader.Domain.Entities.DbModels
 
         public string TechSize { get; init; } = string.Empty; //Размер	Order.techSizeName
         
-        public decimal Spp { get; init; } //СПП	Order.spp
+        public double Spp { get; init; } //СПП	Order.spp
 
-        public decimal FinishedPrice { get; init; } //Заказы с СПП	Order.finishedPrice
+        public double FinishedPrice { get; init; } //Заказы с СПП	Order.finishedPrice
 
-        public decimal PriceWithDisc { get; init; } //Заказы без СПП	Order.priceWithDisc
+        public double PriceWithDisc { get; init; } //Заказы без СПП	Order.priceWithDisc
 
         public bool IsCancel { get; init; } //Отмена	Order.isCancel
 
