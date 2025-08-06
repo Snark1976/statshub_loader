@@ -80,7 +80,14 @@ public interface IWbApiClient
 
 
 
-
+    /// <summary>
+    /// Асинхронно получает список продаж из API маркетплейса за указанный период.
+    /// </summary>
+    /// <param name="authToken">Токен авторизации для доступа к API.</param>
+    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
+    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
+    /// <returns>Список объектов <see cref="OrderDto"/>, представляющих заказы.</returns>
+    /// 
     Task<List<SalesReportDTO>> FetchSalesReportAsync(
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
@@ -90,7 +97,6 @@ public interface IWbApiClient
     /// <summary>
     /// Асинхронно получает список заказов из API маркетплейса за указанный период.
     /// </summary>
-    /// <param name="from">Дата начала периода для выборки заказов.</param>
     /// <param name="authToken">Токен авторизации для доступа к API.</param>
     /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
     /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>

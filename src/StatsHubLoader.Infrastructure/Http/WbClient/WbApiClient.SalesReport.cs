@@ -17,12 +17,13 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
     public partial class WbApiClient
     {
         public async Task<List<SalesReportDTO>> FetchSalesReportAsync(
+            DateTime from,
             WbAuthTokenInfo authToken,
             IRateLimiterProvider limiterProvider,
             CancellationToken cancellationToken)
         {
             TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("reports");
-            string dateFrom = "2019-06-20";
+            string dateFrom = from.ToString("yyyy-MM-dd");
             List<SalesReportDTO> sales = [];
 
             while(true)

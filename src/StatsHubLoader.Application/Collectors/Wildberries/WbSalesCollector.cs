@@ -43,7 +43,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
             {
                 DateTime from = await GetDateFromAsync(authToken);
                 _sales = await wbApiClient.FetchSalesReportAsync(from, authToken, limiterProvider, cancellationToken);
-                logger.LogInformation("Fetched {Count} answered questions.", _sales.Count);
+                logger.LogInformation("Fetched {Count} sales.", _sales.Count);
             }, cancellationToken);
 
             Task cardsTask = Task.Run(async () =>
