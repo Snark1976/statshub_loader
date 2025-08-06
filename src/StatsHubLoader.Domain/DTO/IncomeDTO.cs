@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace StatsHubLoader.Domain.DTO
 {
-    public record SupplyReportDTO(
+    public record IncomeDTO(
         [property: JsonPropertyName("incomeId")] int IncomeId,
         [property: JsonPropertyName("number")] string Number,
         [property: JsonPropertyName("date")] DateTime Date,

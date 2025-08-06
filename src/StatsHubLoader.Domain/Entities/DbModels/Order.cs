@@ -19,6 +19,7 @@ namespace StatsHubLoader.Domain.Entities.DbModels
 
         public string SellerName { get; init; } = string.Empty; // Seller name
 
+        [OrderBy(2)]
         public DateTime Date { get; init; } //Дата Order.date
 
         public string WarehouseName { get; init; } = string.Empty; //Склад	Order.warehouseName
@@ -29,12 +30,15 @@ namespace StatsHubLoader.Domain.Entities.DbModels
 
         public string RegionName { get; init; } = string.Empty; //Регион	Order.regionName
 
+        [OrderBy(3)]
         public int NmId { get; init; } //Артикул	NmID.nmId
 
+        [ClickHouseColumn("FixedString(30)")]
         public string Barcode { get; init; } = string.Empty; //Баркод	Order.barcode
        
         public string Brand { get; init; } = string.Empty; //Бренд	NmID.brandName
 
+        [ClickHouseColumn("FixedString(30)")]
         public string TechSize { get; init; } = string.Empty; //Размер	Order.techSizeName
         
         public double Spp { get; init; } //СПП	Order.spp

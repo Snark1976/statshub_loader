@@ -19,7 +19,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
     public class WbOrdersCollector(
         IWbApiClient wbApiClient,
         IRepository<Order> repository,
-        ILogger<WbSalesCollector> logger
+        ILogger<WbOrdersCollector> logger
     ) : WbCollectorBase(logger)
     {
         private List<OrderDto> _orders = null!;

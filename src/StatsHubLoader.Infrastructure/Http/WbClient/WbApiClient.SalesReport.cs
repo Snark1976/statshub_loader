@@ -35,13 +35,13 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
 
                 HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 List<SalesReportDTO> pageWithSales = await response.Content.ReadFromJsonAsync<List<SalesReportDTO>>(cancellationToken)
-                    ?? throw new InvalidOperationException("Failed to deserialize response into BalanceInStockDto list");
+                    ?? throw new InvalidOperationException("Failed to deserialize response into SalesReportDTO list");
 
                 if (pageWithSales.Count == 0)
                     return sales;
 
                 sales.AddRange(pageWithSales);
-                dateFrom = pageWithSales.Last().LastChangeDate.ToString("yyyy-MM-dd");
+                dateFrom = pageWithSales.Last().LastChangeDate.ToString("yyyy-MM-ddTHH:mm:ss");
             }
 
         }

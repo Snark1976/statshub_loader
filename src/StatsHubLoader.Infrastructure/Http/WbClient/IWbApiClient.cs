@@ -108,4 +108,12 @@ public interface IWbApiClient
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);
+
+
+
+    Task<List<IncomeDTO>> FetchSupplyReportAsync(
+        DateTime from,
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        CancellationToken cancellationToken);
 }

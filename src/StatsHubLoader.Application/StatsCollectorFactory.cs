@@ -29,7 +29,9 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
         CreateCollector("wbStocks"),
         CreateCollector("wbQuestions"),
         CreateCollector("wbFeedbacks"),
-        CreateCollector("wbSales")
+        CreateCollector("wbSales"),
+        CreateCollector("wbOrders")
+
     ];
     
     private IStatsCollector[] CreateTestCollectors() =>
