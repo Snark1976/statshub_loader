@@ -111,7 +111,7 @@ public interface IWbApiClient
 
 
 
-    Task<List<IncomeDTO>> FetchSupplyReportAsync(
+    Task<List<IncomeDTO>> FetchIncomesAsync(
         DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,

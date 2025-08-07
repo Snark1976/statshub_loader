@@ -107,7 +107,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
                 .Where(question => question is not null)
                 .Cast<Order>()
                 .ToList();
-            logger.LogInformation("Collected {Count} sales.", _processedOrders.Count);
+            logger.LogInformation("Collected {Count} orders.", _processedOrders.Count);
             return Task.CompletedTask;
         }
 
@@ -121,7 +121,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
         {
             if (_processedOrders.Count == 0)
             {
-                logger.LogInformation("No fresh questions to save for SellerId: {SellerId}", authToken.SellerId);
+                logger.LogInformation("No fresh orders to save for SellerId: {SellerId}", authToken.SellerId);
                 return;
             }
 
@@ -129,11 +129,11 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
             {
                 await repository.AddRangeAsync(_processedOrders, cancellationToken);
 
-                logger.LogInformation("Successfully saved {Count} questions for SellerId: {SellerId}", _processedOrders.Count, authToken.SellerId);
+                logger.LogInformation("Successfully saved {Count} orders for SellerId: {SellerId}", _processedOrders.Count, authToken.SellerId);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error saving questions for SellerId: {SellerId}", authToken.SellerId);
+                logger.LogError(ex, "Error saving orders for SellerId: {SellerId}", authToken.SellerId);
                 throw;
             }
         }

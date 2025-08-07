@@ -13,7 +13,7 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
 {
     public partial class WbApiClient
     {
-        public async Task<List<IncomeDTO>> FetchSupplyReportAsync(
+        public async Task<List<IncomeDTO>> FetchIncomesAsync(
             DateTime from,
             WbAuthTokenInfo authToken,
             IRateLimiterProvider limiterProvider,
