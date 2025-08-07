@@ -30,7 +30,8 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
         CreateCollector("wbQuestions"),
         CreateCollector("wbFeedbacks"),
         CreateCollector("wbSales"),
-        CreateCollector("wbOrders")
+        CreateCollector("wbOrders"),
+        CreateCollector("wbIncomes")
 
     ];
     
