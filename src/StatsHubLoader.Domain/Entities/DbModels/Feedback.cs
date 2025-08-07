@@ -10,6 +10,7 @@ namespace StatsHubLoader.Domain.Entities.DbModels;
 /// Uses attributes from StatsHubLoader.Domain for schema definition.
 /// </summary>
 [PublicAPI]
+[TableEngine("ReplacingMergeTree(LastChangeDate)")]
 public record Feedback : IDbModel
 {
     [SelectKey(ComparisonOperator.Equal)]
@@ -31,20 +32,20 @@ public record Feedback : IDbModel
     
     public bool WasViewed { get; init; } // Просмотрено ли	Feedback.wasViewed
     
-    public string MatchingSize { get; init; } = string.Empty;  // Подошел ли размер	Feedback.matchingSize
+    public string MatchingSize { get; init; } = string.Empty; // Подошел ли размер	Feedback.matchingSize
     
-    public int ProductValuation { get; init; }// Оценка	Feedback.productValuation
+    public int ProductValuation { get; init; } // Оценка	Feedback.productValuation
     
     public string Size { get; init; } = string.Empty; // Размер	Feedback.size
     
     public string Bables { get; init; } = string.Empty; // Теги покупателя	Feedback.bables
 
     [OrderBy(3)]
-    public int NmId { get; init; } // Article ID (NmID.nmId)
+    public int NmId { get; init; } // Article ID (NmId.nmId)
 
-    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmID.vendorCode)
+    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmId.vendorCode)
 
-    public string Brand { get; init; } = string.Empty; // Brand (NmID.brandName)
+    public string Brand { get; init; } = string.Empty; // Brand (NmId.brandName)
     
     public string NmIdNameFormula { get; init; } = string.Empty; // Formatted NmId and VendorCode
 
@@ -52,9 +53,11 @@ public record Feedback : IDbModel
 
     public string TagCustom { get; init; } = string.Empty; // Custom tag
 
-    public string Subject { get; init; } = string.Empty; // Subcategory (NmID.subjectName)
+    public string Subject { get; init; } = string.Empty; // Subcategory (NmId.subjectName)
 
-    public string Parent { get; init; } = string.Empty; // Category (NmID.categoryName)
+    public string Parent { get; init; } = string.Empty; // Category (NmId.categoryName)
 
-    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmID.photo)
+    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmId.photo)
+    
+    public DateTime UpdatedAt { get; init; } = DateTime.Now;
 }

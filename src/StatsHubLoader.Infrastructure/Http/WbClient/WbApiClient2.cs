@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Collections.Specialized;
+using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
@@ -104,7 +105,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
     {
 
         UriBuilder uriBuilder = new(SupplyReportUri);
-        var query = HttpUtility.ParseQueryString(string.Empty);
+        NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
 
         // Обязательный параметр
         query["dateFrom"] = dateFrom.ToString("yyyy-MM-ddTHH:mm:ssZ"); // RFC3339 format
@@ -155,7 +156,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
     {
 
         UriBuilder uriBuilder = new(SalesReportUri);
-        var query = HttpUtility.ParseQueryString(string.Empty);
+        NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
 
         query["dateFrom"] = dateFrom.ToString("yyyy-MM-ddTHH:mm:ssZ");
 
@@ -212,7 +213,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         const string baseUri = "https://statistics-api.wildberries.ru/api/v5/supplier/reportDetailByPeriod";
 
         UriBuilder uriBuilder = new(baseUri);
-        var query = HttpUtility.ParseQueryString(string.Empty);
+        NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
 
         query["dateFrom"] = dateFrom.ToString("yyyy-MM-dd");
         query["dateTo"] = dateTo.ToString("yyyy-MM-dd");
