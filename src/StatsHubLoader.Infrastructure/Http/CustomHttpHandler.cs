@@ -34,15 +34,14 @@ public sealed class CustomHttpHandler(
             (string? cacheKey, HttpResponseMessage? cachedResponse) = await TryGetFromCacheAsync(request,  cancellationToken);
             if (cachedResponse != null)
             {
-                // No metrics for cache hits as per requirements
                 return cachedResponse;
             }
+            
             await ApplyRateLimitingAsync(request, cancellationToken);
             stopwatch.Start();
             HttpResponseMessage response = await base.SendAsync(request, cancellationToken);
             stopwatch.Stop();
-            //TODO Добавить обработку хедеров лимитов запросов при реализации отдельного клиента для WB:
-            //https://dev.wildberries.ru/openapi/api-information#tag/Vvedenie/Limity-zaprosov
+            
             bool isSuccess = request.GetSuccessStatusCodes(configuration).Contains((int)response.StatusCode);
             logger.LogDebug("HTTP {Method} {Uri} returned {StatusCode} in {DurationMs}ms",
                 request.Method, request.RequestUri, response.StatusCode, stopwatch.ElapsedMilliseconds);

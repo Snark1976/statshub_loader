@@ -18,8 +18,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddKeyedScoped<IStatsCollector, WbSalesCollector>("wbSales");
         services.AddKeyedScoped<IStatsCollector, WbOrdersCollector>("wbOrders");
         services.AddKeyedScoped<IStatsCollector, WbIncomesCollector>("wbIncomes");
-
-
+        services.AddKeyedScoped<IStatsCollector, WbAdvertStatsCollector>("wbAdvertStats");
+      
         return services;
     }
 }

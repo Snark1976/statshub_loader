@@ -25,7 +25,10 @@ public sealed class RateLimiterProvider : IRateLimiterProvider
         {"reports_check", new LimiterOptions( 1, 1, 5*61*1000)},
         {"promotion", new LimiterOptions( 5, 1, 1000 * 60)},
         {"promotion_company", new LimiterOptions( 5, 1, 250)},
-
+        {"promotion_count", new LimiterOptions( 5, 1, 250)},
+        {"promotion_adverts", new LimiterOptions( 5, 1, 250)},
+        {"promotion_config", new LimiterOptions( 1, 1, 61 * 1000)},
+        {"promotion_fullstats", new LimiterOptions( 5, 1, 61 * 1000)},
     }.ToFrozenDictionary();
 
     /// <summary>

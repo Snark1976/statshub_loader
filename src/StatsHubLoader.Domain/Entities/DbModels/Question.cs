@@ -30,11 +30,11 @@ public record Question : IDbModel
     public bool WasViewed { get; init; } // Просмотрено ли	Question.wasViewed
 
     [OrderBy(3)]
-    public int NmId { get; init; } // Article ID (NmID.nmId)
+    public int NmId { get; init; } // Article ID (NmId.nmId)
 
-    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmID.vendorCode)
+    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmId.vendorCode)
 
-    public string Brand { get; init; } = string.Empty; // Brand (NmID.brandName)
+    public string Brand { get; init; } = string.Empty; // Brand (NmId.brandName)
     
     public string NmIdNameFormula { get; init; } = string.Empty; // Formatted NmId and VendorCode
 
@@ -42,9 +42,9 @@ public record Question : IDbModel
 
     public string TagCustom { get; init; } = string.Empty; // Custom tag
 
-    public string Subject { get; init; } = string.Empty; // Subcategory (NmID.subjectName)
+    public string Subject { get; init; } = string.Empty; // Subcategory (NmId.subjectName)
 
-    public string Parent { get; init; } = string.Empty; // Category (NmID.categoryName)
+    public string Parent { get; init; } = string.Empty; // Category (NmId.categoryName)
 
-    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmID.photo)
+    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmId.photo)
 }

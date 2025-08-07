@@ -69,7 +69,7 @@ public interface IWbApiClient
     /// <param name="authToken">The authentication token for accessing the Wildberries API.</param>
     /// <param name="limiterProvider">The rate limiter provider to control the frequency of API requests.</param>
     /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
-    /// <returns>A task that returns a list of <see cref="QuestionDto"/> objects representing questions.</returns>
+    /// <returns>A task that returns a list of <see cref="FeedbackDto"/> objects representing feedbacks.</returns>
     Task<List<FeedbackDto>> FetchFeedbacksAsync(
         DateTime from,
         bool isAnswered,
@@ -77,43 +77,82 @@ public interface IWbApiClient
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);
 
-
-
+    /// <summary>
+    /// Asynchronously fetches a list of ad campaigns info from the Wildberries API.
+    /// </summary>
+    /// <param name="from">The date from which campaigns are selected based on their last activity date.</param>
+    /// <param name="authToken">The authentication token for accessing the Wildberries API.</param>
+    /// <param name="limiterProvider">The rate limiter provider to control the frequency of API requests.</param>
+    /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
+    /// <returns>A task that returns a list of <see cref="AdvertInfoDto"/> objects representing ad campaigns info.</returns>
+    Task<List<AdvertInfoDto>> FetchAdInfoAsync(
+        DateTimeOffset from,
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        CancellationToken cancellationToken);
 
     /// <summary>
-    /// Асинхронно получает список продаж из API маркетплейса за указанный период.
+    /// Asynchronously retrieves the Wildberries advertising API configuration.
     /// </summary>
-    /// <param name="authToken">Токен авторизации для доступа к API.</param>
-    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
-    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
-    /// <returns>Список объектов <see cref="OrderDto"/>, представляющих заказы.</returns>
+    /// <param name="authToken">The authentication token for accessing the Wildberries API.</param>
+    /// <param name="limiterProvider">The rate limiter provider to control the frequency of API requests.</param>
+    /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
+    /// <returns>A task that returns <see cref="AdvertConfigDto"/> object representing advertising API configuration.</returns>
+    Task<AdvertConfigDto> FetchAdConfigAsync(
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Asynchronously fetches a list of ad campaign stats from the Wildberries API.
+    /// </summary>
+    /// <param name="content">List of ad campaign IDs and dates for which you want to get statistics</param>
+    /// <param name="authToken">The authentication token for accessing the Wildberries API.</param>
+    /// <param name="limiterProvider">The rate limiter provider to control the frequency of API requests.</param>
+    /// <param name="cancellationToken">The cancellation token to cancel the asynchronous operation.</param>
+    /// <returns>A task that returns a list of <see cref="AdvertFullStatDto"/> objects representing ad campaigns stats.</returns>
+    Task<List<AdvertFullStatDto>> FetchAdFullStatsAsync(
+        List<AdvertIdWithDates> content, 
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
+        CancellationToken cancellationToken);
+  
+    /// <summary>
+    /// пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ API пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.
+    /// </summary>
+    /// <param name="authToken">пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ API.</param>
+    /// <param name="limiterProvider">пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.</param>
+    /// <param name="cancellationToken">пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.</param>
+    /// <returns>пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ <see cref="OrderDto"/>, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.</returns>
     /// 
     Task<List<SalesReportDTO>> FetchSalesReportAsync(
         DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
 
-
     /// <summary>
-    /// Асинхронно получает список заказов из API маркетплейса за указанный период.
+    /// пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ API пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.
     /// </summary>
-    /// <param name="authToken">Токен авторизации для доступа к API.</param>
-    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
-    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
-    /// <returns>Список объектов <see cref="OrderDto"/>, представляющих заказы.</returns>
+    /// <param name="authToken">пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ API.</param>
+    /// <param name="limiterProvider">пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.</param>
+    /// <param name="cancellationToken">пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.</param>
+    /// <returns>пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ <see cref="OrderDto"/>, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.</returns>
     /// 
     Task<List<OrderDto>> FetchOrdersAsync(
         DateTime from,
-        WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
-
-
 
     Task<List<IncomeDTO>> FetchIncomesAsync(
         DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
 }
