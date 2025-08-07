@@ -7,10 +7,10 @@ namespace StatsHubLoader.Domain.DTO;
 
 [PublicAPI]
 public record CardDto(
-    [property: JsonPropertyName("nmID")] int NmID,
-    [property: JsonPropertyName("imtID")] int ImtID,
-    [property: JsonPropertyName("nmUUID")] string NmUUID,
-    [property: JsonPropertyName("subjectID")] int SubjectID,
+    [property: JsonPropertyName("nmID")] int NmId,
+    [property: JsonPropertyName("imtID")] int ImtId,
+    [property: JsonPropertyName("nmUUID")] string NmUuid,
+    [property: JsonPropertyName("subjectID")] int SubjectId,
     [property: JsonPropertyName("subjectName")] string SubjectName,
     [property: JsonPropertyName("vendorCode")] string VendorCode,
     [property: JsonPropertyName("brand")] string Brand,

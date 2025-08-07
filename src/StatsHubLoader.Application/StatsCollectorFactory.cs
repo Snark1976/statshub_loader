@@ -34,7 +34,7 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     
     private IStatsCollector[] CreateTestCollectors() =>
     [
-        CreateCollector("wbFeedbacks")
+        CreateCollector("wbAdvertStats")
     ];
 
     private IStatsCollector CreateCollector(string key) =>

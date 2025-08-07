@@ -78,7 +78,7 @@ public class WbFeedbacksCollector(
         FrozenDictionary<string, string> parentSubjects = 
             _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
         FrozenDictionary<int, CardDto> cards =
-            _cards.ToDictionary(k => k.NmID).ToFrozenDictionary();
+            _cards.ToDictionary(k => k.NmId).ToFrozenDictionary();
         _processedFeedbacks = _answeredFeedbacks
             .Concat(_unAnsweredFeedbacks)
             .Select(feedbackDto =>

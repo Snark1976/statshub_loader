@@ -15,6 +15,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddKeyedScoped<IStatsCollector, WbStocksCollector>("wbStocks");
         services.AddKeyedScoped<IStatsCollector, WbQuestionsCollector>("wbQuestions");
         services.AddKeyedScoped<IStatsCollector, WbFeedbacksCollector>("wbFeedbacks");
+        services.AddKeyedScoped<IStatsCollector, WbAdvertStatsCollector>("wbAdvertStats");
         return services;
     }
 }

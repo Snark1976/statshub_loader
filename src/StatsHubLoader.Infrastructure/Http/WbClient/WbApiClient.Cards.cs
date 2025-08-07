@@ -14,6 +14,16 @@ public partial class WbApiClient
     public async Task<List<CardDto>> FetchCardsAsync(
         WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
+        List<CardDto>[] results = await Task.WhenAll( 
+            FetchCardsAsync(true, authToken, limiterProvider, cancellationToken),
+            FetchCardsAsync(false, authToken, limiterProvider, cancellationToken)
+            );
+       return results.SelectMany(x => x).ToList();
+    }
+
+    private async Task<List<CardDto>> FetchCardsAsync(
+        bool fromTrash, WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+    {
         await FetchingCardsSemaphore.WaitAsync(cancellationToken);
         try
         {
@@ -26,7 +36,7 @@ public partial class WbApiClient
 
             do
             {
-                HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, limit, nmId, updateAt);
+                HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, fromTrash, limit, nmId, updateAt);
                 HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 pageWithCards = await response.Content.ReadFromJsonAsync<PageWithCardsDto>(cancellationToken)
                     ?? throw new InvalidOperationException("Failed to deserialize response into PageWithCardsDto object");
@@ -44,9 +54,9 @@ public partial class WbApiClient
     }
 
     private static HttpRequestMessage MakeCardsRequest(
-        WbAuthTokenInfo authToken, TokenBucketRateLimiter rateLimiter, int limit, int? nmId, string? updatedAt)
+        WbAuthTokenInfo authToken, TokenBucketRateLimiter rateLimiter, bool fromTrash, int limit, int? nmId, string? updatedAt)
     {
-        const string uri = "https://content-api.wildberries.ru/content/v2/get/cards/list?locale=ru";
+        string uri = $"https://content-api.wildberries.ru/content/v2/get/cards/{(fromTrash ? "trash" : "list")}?locale=ru";
         JsonObject content = new()
         {
             ["settings"] = new JsonObject

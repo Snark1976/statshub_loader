@@ -19,7 +19,7 @@ public record WarehouseStock : IDbModel
     public string SellerName { get; init; } = string.Empty; // Seller name (Stock.sellerName)
 
     [OrderBy(2)]
-    public int NmId { get; init; } // Article ID (NmID.nmId)
+    public int NmId { get; init; } // Article ID (NmId.nmId)
 
     public string Warehouse { get; init; } = string.Empty; // Warehouse name (Stock.warehouseName_id)
 
@@ -35,15 +35,15 @@ public record WarehouseStock : IDbModel
 
     public string TechSize { get; init; } = string.Empty; // Size (Stock.techSizeName)
 
-    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmID.vendorCode)
+    public string VendorCode { get; init; } = string.Empty; // Vendor code (NmId.vendorCode)
 
-    public string Brand { get; init; } = string.Empty; // Brand (NmID.brandName)
+    public string Brand { get; init; } = string.Empty; // Brand (NmId.brandName)
 
-    public string Subject { get; init; } = string.Empty; // Subcategory (NmID.subjectName)
+    public string Subject { get; init; } = string.Empty; // Subcategory (NmId.subjectName)
 
-    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmID.photo)
+    public string PhotoUri { get; init; } = string.Empty; // Photo URL (NmId.photo)
 
-    public string Parent { get; init; } = string.Empty; // Category (NmID.categoryName)
+    public string Parent { get; init; } = string.Empty; // Category (NmId.categoryName)
 
     public string NmIdNameFormula { get; init; } = string.Empty; // Formatted NmId and VendorCode
 
