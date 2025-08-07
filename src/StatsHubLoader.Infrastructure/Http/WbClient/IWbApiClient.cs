@@ -116,4 +116,43 @@ public interface IWbApiClient
         WbAuthTokenInfo authToken, 
         IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
+  
+    /// <summary>
+    /// ���������� �������� ������ ������ �� API ������������ �� ��������� ������.
+    /// </summary>
+    /// <param name="authToken">����� ����������� ��� ������� � API.</param>
+    /// <param name="limiterProvider">��������� ����������� �������� ��������.</param>
+    /// <param name="cancellationToken">����� ������ ��� ����������� ��������.</param>
+    /// <returns>������ �������� <see cref="OrderDto"/>, �������������� ������.</returns>
+    /// 
+    Task<List<SalesReportDTO>> FetchSalesReportAsync(
+        DateTime from,
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// ���������� �������� ������ ������� �� API ������������ �� ��������� ������.
+    /// </summary>
+    /// <param name="authToken">����� ����������� ��� ������� � API.</param>
+    /// <param name="limiterProvider">��������� ����������� �������� ��������.</param>
+    /// <param name="cancellationToken">����� ������ ��� ����������� ��������.</param>
+    /// <returns>������ �������� <see cref="OrderDto"/>, �������������� ������.</returns>
+    /// 
+    Task<List<OrderDto>> FetchOrdersAsync(
+        DateTime from,
+        IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
+        CancellationToken cancellationToken);
+
+    Task<List<IncomeDTO>> FetchIncomesAsync(
+        DateTime from,
+        WbAuthTokenInfo authToken,
+        IRateLimiterProvider limiterProvider,
+        WbAuthTokenInfo authToken, 
+        IRateLimiterProvider limiterProvider, 
+        CancellationToken cancellationToken);
 }

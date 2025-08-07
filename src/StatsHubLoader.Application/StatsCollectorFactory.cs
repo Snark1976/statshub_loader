@@ -28,8 +28,11 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     [
         CreateCollector("wbStocks"),
         CreateCollector("wbQuestions"),
-        CreateCollector("wbFeedbacks")
-        
+        CreateCollector("wbFeedbacks"),
+        CreateCollector("wbSales"),
+        CreateCollector("wbOrders"),
+        CreateCollector("wbIncomes")
+
     ];
     
     private IStatsCollector[] CreateTestCollectors() =>
