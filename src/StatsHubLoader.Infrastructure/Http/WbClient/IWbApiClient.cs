@@ -117,42 +117,29 @@ public interface IWbApiClient
         IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
   
-    /// <summary>
-    /// ���������� �������� ������ ������ �� API ������������ �� ��������� ������.
-    /// </summary>
-    /// <param name="authToken">����� ����������� ��� ������� � API.</param>
-    /// <param name="limiterProvider">��������� ����������� �������� ��������.</param>
-    /// <param name="cancellationToken">����� ������ ��� ����������� ��������.</param>
-    /// <returns>������ �������� <see cref="OrderDto"/>, �������������� ������.</returns>
-    /// 
-    Task<List<SalesReportDTO>> FetchSalesReportAsync(
+    Task<List<SalesReportDto>> FetchSalesReportAsync(
         DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
-        WbAuthTokenInfo authToken, 
-        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// ���������� �������� ������ ������� �� API ������������ �� ��������� ������.
+    /// Асинхронно получает список заказов из API маркетплейса за указанный период.
     /// </summary>
-    /// <param name="authToken">����� ����������� ��� ������� � API.</param>
-    /// <param name="limiterProvider">��������� ����������� �������� ��������.</param>
-    /// <param name="cancellationToken">����� ������ ��� ����������� ��������.</param>
-    /// <returns>������ �������� <see cref="OrderDto"/>, �������������� ������.</returns>
-    /// 
+    /// <param name="from">Дата начала периода для выборки заказов.</param>
+    /// <param name="authToken">Токен авторизации для доступа к API.</param>
+    /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
+    /// <param name="cancellationToken">Токен отмены для асинхронной операции.</param>
+    /// <returns>Список объектов <see cref="OrderDto"/>, представляющих заказы.</returns>
     Task<List<OrderDto>> FetchOrdersAsync(
         DateTime from,
+        WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
-        WbAuthTokenInfo authToken, 
-        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
-
+    
     Task<List<IncomeDTO>> FetchIncomesAsync(
         DateTime from,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
-        WbAuthTokenInfo authToken, 
-        IRateLimiterProvider limiterProvider, 
         CancellationToken cancellationToken);
 }

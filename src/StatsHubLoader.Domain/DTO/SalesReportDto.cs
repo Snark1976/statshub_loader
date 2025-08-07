@@ -2,7 +2,7 @@
 
 namespace StatsHubLoader.Domain.DTO
 {
-public record SalesReportDTO(
+public record SalesReportDto(
         [property: JsonPropertyName("date")] DateTime Date,
         [property: JsonPropertyName("lastChangeDate")] DateTime LastChangeDate,
         [property: JsonPropertyName("warehouseName")] string WarehouseName,

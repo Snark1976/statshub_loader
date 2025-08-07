@@ -16,7 +16,7 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
 {
     public partial class WbApiClient
     {
-        public async Task<List<SalesReportDTO>> FetchSalesReportAsync(
+        public async Task<List<SalesReportDto>> FetchSalesReportAsync(
             DateTime from,
             WbAuthTokenInfo authToken,
             IRateLimiterProvider limiterProvider,
@@ -24,7 +24,7 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
         {
             TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("reports");
             string dateFrom = from.ToString("yyyy-MM-dd");
-            List<SalesReportDTO> sales = [];
+            List<SalesReportDto> sales = [];
 
             while(true)
             {
@@ -34,8 +34,8 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient
                 request.AddOptions(rateLimiter);
 
                 HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-                List<SalesReportDTO> pageWithSales = await response.Content.ReadFromJsonAsync<List<SalesReportDTO>>(cancellationToken)
-                    ?? throw new InvalidOperationException("Failed to deserialize response into SalesReportDTO list");
+                List<SalesReportDto> pageWithSales = await response.Content.ReadFromJsonAsync<List<SalesReportDto>>(cancellationToken)
+                    ?? throw new InvalidOperationException("Failed to deserialize response into SalesReportDto list");
 
                 if (pageWithSales.Count == 0)
                     return sales;

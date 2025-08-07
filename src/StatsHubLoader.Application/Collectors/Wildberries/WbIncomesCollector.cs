@@ -5,7 +5,6 @@ using StatsHubLoader.Domain.Entities.DbModels;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.Http.WbClient;
 using System.Collections.Frozen;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace StatsHubLoader.Application.Collectors.Wildberries
 {
@@ -72,7 +71,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
             FrozenDictionary<string, string> parentSubjects =
                 _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
             FrozenDictionary<int, CardDto> cards =
-                _cards.ToDictionary(k => k.NmID).ToFrozenDictionary();
+                _cards.ToDictionary(k => k.NmId).ToFrozenDictionary();
             _processedIncomes = _incomes
                 .Select(incomeDto =>
                 {

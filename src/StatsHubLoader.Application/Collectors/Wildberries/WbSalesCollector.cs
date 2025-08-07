@@ -22,7 +22,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
         ILogger<WbSalesCollector> logger
     ) : WbCollectorBase(logger)
     {
-        private List<SalesReportDTO> _sales = null!;
+        private List<SalesReportDto> _sales = null!;
         private List<SubjectDto> _subjects = null!;
         private List<CardDto> _cards = null!;
         private List<Sale> _processedSales = [];
@@ -72,7 +72,7 @@ namespace StatsHubLoader.Application.Collectors.Wildberries
             FrozenDictionary<string, string> parentSubjects =
                 _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
             FrozenDictionary<int, CardDto> cards =
-                _cards.ToDictionary(k => k.NmID).ToFrozenDictionary();
+                _cards.ToDictionary(k => k.NmId).ToFrozenDictionary();
             _processedSales = _sales
                 .Select(salesReportDTO =>
                 {
