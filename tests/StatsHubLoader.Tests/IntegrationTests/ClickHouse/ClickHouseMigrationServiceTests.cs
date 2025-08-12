@@ -1,5 +1,4 @@
 using System.Data.Common;
-using Castle.Core.Logging;
 using ClickHouse.Client.ADO;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,7 +19,7 @@ public class ClickHouseMigrationServiceTests : IClassFixture<ClickHouseFixture>,
     public ClickHouseMigrationServiceTests(ClickHouseFixture clickHouseFixture)
     {
         ClickHouseContainer container = clickHouseFixture.Container;
-        string connectionString = 
+        string connectionString =
             $"Host={container.Hostname};Port={container.GetMappedPublicPort(8123)};Username=default;Password=default;Timeout=30000;";
         _connection = new ClickHouseConnection(connectionString);
         _connection.Open();
@@ -56,10 +55,7 @@ public class ClickHouseMigrationServiceTests : IClassFixture<ClickHouseFixture>,
         cmd.CommandText = $"SELECT name, type FROM system.columns WHERE table = '{tableName}'";
         List<(string Name, string Type)> columns = [];
         await using DbDataReader reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-        {
-            columns.Add((reader.GetString(0), reader.GetString(1)));
-        }
+        while (await reader.ReadAsync()) columns.Add((reader.GetString(0), reader.GetString(1)));
         return columns;
     }
 
@@ -92,13 +88,13 @@ public class ClickHouseMigrationServiceTests : IClassFixture<ClickHouseFixture>,
         cmd.CommandText = "DROP TABLE IF EXISTS TestEntities";
         await cmd.ExecuteNonQueryAsync(); // Очистка таблицы
         cmd.CommandText = """
-            CREATE TABLE TestEntity (
-                SellerId UUID,
-                NmId Int32,
-                Date DateTime
-            ) ENGINE = MergeTree()
-            ORDER BY Date
-            """;
+                          CREATE TABLE TestEntity (
+                              SellerId UUID,
+                              NmId Int32,
+                              Date DateTime
+                          ) ENGINE = MergeTree()
+                          ORDER BY Date
+                          """;
         await cmd.ExecuteNonQueryAsync();
 
         // Act
@@ -118,20 +114,20 @@ public class ClickHouseMigrationServiceTests : IClassFixture<ClickHouseFixture>,
         cmd.CommandText = "DROP TABLE IF EXISTS TestEntities";
         await cmd.ExecuteNonQueryAsync(); // Очистка таблицы
         cmd.CommandText = """
-            CREATE TABLE TestEntities (
-                SellerId UUID,
-                NmId String, -- Type mismatch: should be Int32
-                Price Decimal(18,2),
-                LastChangeDate DateTime,
-                Date DateTime
-            ) ENGINE = MergeTree()
-            ORDER BY Date
-            """;
+                          CREATE TABLE TestEntities (
+                              SellerId UUID,
+                              NmId String, -- Type mismatch: should be Int32
+                              Price Decimal(18,2),
+                              LastChangeDate DateTime,
+                              Date DateTime
+                          ) ENGINE = MergeTree()
+                          ORDER BY Date
+                          """;
         await cmd.ExecuteNonQueryAsync();
 
         // Act & Assert
-        SchemaMismatchException exception = await Assert.ThrowsAsync<SchemaMismatchException>(
-            () => _migrationService.ApplyMigrationsAsync<TestEntity>());
+        SchemaMismatchException exception =
+            await Assert.ThrowsAsync<SchemaMismatchException>(() => _migrationService.ApplyMigrationsAsync<TestEntity>());
         Assert.Contains("NmId type mismatch: expected Int32, found String", exception.Message);
     }
 
@@ -143,16 +139,16 @@ public class ClickHouseMigrationServiceTests : IClassFixture<ClickHouseFixture>,
         cmd.CommandText = "DROP TABLE IF EXISTS TestEntity";
         await cmd.ExecuteNonQueryAsync(); // Очистка таблицы
         cmd.CommandText = """
-            CREATE TABLE TestEntity (
-                SellerId UUID,
-                NmId Int32,
-                Price Decimal(18,2),
-                LastChangeDate DateTime,
-                Date DateTime,
-                ExtraColumn String
-            ) ENGINE = MergeTree()
-            ORDER BY Date
-            """;
+                          CREATE TABLE TestEntity (
+                              SellerId UUID,
+                              NmId Int32,
+                              Price Decimal(18,2),
+                              LastChangeDate DateTime,
+                              Date DateTime,
+                              ExtraColumn String
+                          ) ENGINE = MergeTree()
+                          ORDER BY Date
+                          """;
         await cmd.ExecuteNonQueryAsync();
 
         // Act

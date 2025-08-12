@@ -5,7 +5,7 @@ using RabbitMQ.Client;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-/// A test utility for publishing messages to a MessagingQueue queue.
+///     A test utility for publishing messages to a MessagingQueue queue.
 /// </summary>
 public class RabbitMqTestPublisher(string connectionString, string queueName, ILogger<RabbitMqTestPublisher> logger)
 {
@@ -15,7 +15,7 @@ public class RabbitMqTestPublisher(string connectionString, string queueName, IL
     };
 
     /// <summary>
-    /// Publishes a message to the specified MessagingQueue queue asynchronously.
+    ///     Publishes a message to the specified MessagingQueue queue asynchronously.
     /// </summary>
     /// <param name="message">The message to publish.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -31,11 +31,10 @@ public class RabbitMqTestPublisher(string connectionString, string queueName, IL
             await using IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
             await channel.QueueDeclareAsync(
-                queue: queueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
+                queueName,
+                true,
+                false,
+                false,
                 cancellationToken: cancellationToken
             );
 
@@ -46,12 +45,12 @@ public class RabbitMqTestPublisher(string connectionString, string queueName, IL
             };
 
             await channel.BasicPublishAsync(
-                exchange: "",
-                routingKey: queueName,
-                mandatory: false,
-                basicProperties: properties,
-                body: body,
-                cancellationToken: cancellationToken
+                "",
+                queueName,
+                false,
+                properties,
+                body,
+                cancellationToken
             );
 
             logger.LogInformation("Published message to queue {QueueName}: {Message}", queueName, message);

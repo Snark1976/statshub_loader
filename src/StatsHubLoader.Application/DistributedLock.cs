@@ -1,11 +1,11 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Application;
 
 /// <summary>
-/// Represents a distributed lock based on a cache entry.
+///     Represents a distributed lock based on a cache entry.
 /// </summary>
 public class DistributedLock(
     string lockKey,
@@ -14,11 +14,11 @@ public class DistributedLock(
     ILogger<DistributedLock> logger
 ) : IDistributedLock
 {
-    private readonly string _lockValue = Guid.NewGuid().ToString();
     private readonly DistributedCacheEntryOptions _cacheOptions = new() { AbsoluteExpirationRelativeToNow = lockTimeout };
+    private readonly string _lockValue = Guid.NewGuid().ToString();
     private bool _disposed;
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public async Task<bool> AcquireAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
@@ -29,7 +29,7 @@ public class DistributedLock(
         return acquired;
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public async Task ExtendAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
@@ -37,7 +37,7 @@ public class DistributedLock(
         logger.LogInformation("Lock extended for key: {LockKey}", lockKey);
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public async Task ReleaseAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
@@ -45,7 +45,7 @@ public class DistributedLock(
         logger.LogInformation("Lock released for key: {LockKey}", lockKey);
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
@@ -53,7 +53,7 @@ public class DistributedLock(
         await ReleaseAsync();
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed) return;

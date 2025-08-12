@@ -21,9 +21,9 @@ public partial class WbApiClient
         ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
 
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("feedbacks");
-        
+
         List<FeedbackDto> allFeedbacks = [];
-        const int  take = 5000;
+        const int take = 5000;
         int page = 1;
 
         while (true)
@@ -32,13 +32,10 @@ public partial class WbApiClient
 
             HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
             RootFeedbackDto questionsRoot = await response.Content.ReadFromJsonAsync<RootFeedbackDto>(cancellationToken)
-                ?? throw new InvalidOperationException("Failed to deserialize questions response");
+                                            ?? throw new InvalidOperationException("Failed to deserialize questions response");
 
             allFeedbacks.AddRange(questionsRoot.Data.Feedbacks);
-            if (questionsRoot.Data.Feedbacks.Count < take)
-            {
-                return allFeedbacks;
-            }
+            if (questionsRoot.Data.Feedbacks.Count < take) return allFeedbacks;
         }
     }
 

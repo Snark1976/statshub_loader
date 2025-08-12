@@ -6,7 +6,7 @@ namespace StatsHubLoader.Tests.Infrastructure;
 
 public class RabbitMqFixture : IAsyncLifetime
 {
-    public RabbitMqContainer Container { get; private set; } = new RabbitMqBuilder()
+    public RabbitMqContainer Container { get; } = new RabbitMqBuilder()
         .WithImage("rabbitmq:alpine")
         .WithPortBinding(5672, true)
         .WithPortBinding(15672, true)
@@ -15,7 +15,13 @@ public class RabbitMqFixture : IAsyncLifetime
         .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(5672))
         .Build();
 
-    public Task InitializeAsync() => Container.StartAsync();
+    public Task InitializeAsync()
+    {
+        return Container.StartAsync();
+    }
 
-    public Task DisposeAsync() => Container.DisposeAsync().AsTask();
+    public Task DisposeAsync()
+    {
+        return Container.DisposeAsync().AsTask();
+    }
 }

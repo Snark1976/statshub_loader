@@ -1,18 +1,17 @@
-﻿using Microsoft.Extensions.Logging;
-using StatsHubLoader.Domain.DTO;
-using StatsHubLoader.Domain.Entities;
-using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure.Http.WbClient;
+using System.Collections.Specialized;
 using System.Net.Http.Json;
 using System.Threading.RateLimiting;
 using System.Web;
+using StatsHubLoader.Domain.DTO;
+using StatsHubLoader.Domain.Entities;
+using StatsHubLoader.Domain.Interfaces;
 
-namespace StatsHubLoader.Infrastructure.Http.WbClients;
+namespace StatsHubLoader.Infrastructure.Http.WbClient;
 
 internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient2
 {
-    private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
     private const string PromotionCostsUri = "https://advert-api.wildberries.ru/adv/v1/upd";
+    private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
 
 
     public async Task<List<PromotionCostDto>> FetchPromotionCostsAsync(
@@ -26,12 +25,12 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         ArgumentNullException.ThrowIfNull(limiterProvider, nameof(limiterProvider));
 
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("analytics");
-            
+
         HttpRequestMessage request = MakePromotionCostsRequest(
-            authToken: authToken,
-            rateLimiter: rateLimiter,
-            from: from.ToString("yyyy-MM-dd"),
-            to: to.ToString("yyyy-MM-dd"));
+            authToken,
+            rateLimiter,
+            from.ToString("yyyy-MM-dd"),
+            to.ToString("yyyy-MM-dd"));
 
         HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
@@ -39,12 +38,9 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
                                          ?? throw new InvalidOperationException("Failed to deserialize promotion costs response");
         return updates;
     }
-    
 
 
-    
-
-    public async Task<List<FinancialReportDTO>> FetchFinancialReportAsync(
+    public async Task<List<FinancialReportDto>> FetchFinancialReportAsync(
         DateTime dateFrom,
         DateTime dateTo,
         WbAuthTokenInfo authToken,
@@ -57,17 +53,17 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("reports");
 
         HttpRequestMessage request = MakeFinancialReportRequest(
-            authToken: authToken,
-            rateLimiter: rateLimiter,
-            dateFrom: dateFrom,
-            dateTo: dateTo,
-            limit: 1000);
+            authToken,
+            rateLimiter,
+            dateFrom,
+            dateTo,
+            1000);
 
 
         HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
-        List<FinancialReportDTO> reportData = await response.Content.ReadFromJsonAsync<List<FinancialReportDTO>>(cancellationToken)
-            ?? throw new InvalidOperationException("Failed to deserialize financial report response");
+        List<FinancialReportDto> reportData = await response.Content.ReadFromJsonAsync<List<FinancialReportDto>>(cancellationToken)
+                                              ?? throw new InvalidOperationException("Failed to deserialize financial report response");
 
         return reportData;
     }
@@ -83,7 +79,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         const string baseUri = "https://statistics-api.wildberries.ru/api/v5/supplier/reportDetailByPeriod";
 
         UriBuilder uriBuilder = new(baseUri);
-        var query = HttpUtility.ParseQueryString(string.Empty);
+        NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
 
         query["dateFrom"] = dateFrom.ToString("yyyy-MM-dd");
         query["dateTo"] = dateTo.ToString("yyyy-MM-dd");
@@ -104,7 +100,6 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
     }
 
 
-
     private static HttpRequestMessage MakePromotionCostsRequest(
         WbAuthTokenInfo authToken,
         TokenBucketRateLimiter rateLimiter,
@@ -115,7 +110,7 @@ internal class WbApiClient2(IHttpClientFactory httpClientFactory) : IWbApiClient
         ArgumentException.ThrowIfNullOrEmpty(to, nameof(to));
 
         UriBuilder uriBuilder = new(PromotionCostsUri);
-        System.Collections.Specialized.NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
+        NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
         query["from"] = from;
         query["to"] = to;
 

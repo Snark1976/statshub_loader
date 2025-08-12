@@ -23,7 +23,8 @@ public partial class WbApiClient
 
             HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
             List<BalanceInStockDto> pageWithStocks = await response.Content.ReadFromJsonAsync<List<BalanceInStockDto>>(cancellationToken)
-                ?? throw new InvalidOperationException("Failed to deserialize response into BalanceInStockDto list");
+                                                     ?? throw new InvalidOperationException(
+                                                         "Failed to deserialize response into BalanceInStockDto list");
 
             if (pageWithStocks.Count == 0)
                 return stocks;

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Threading.RateLimiting;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -6,8 +8,6 @@ using Polly.Timeout;
 using StatsHubLoader.Domain.Exceptions;
 using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Tests.Infrastructure;
-using System.Net;
-using System.Threading.RateLimiting;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -15,8 +15,8 @@ namespace StatsHubLoader.Tests.UnitTests.CustomHttpClient;
 
 public class ResiliencePipelineFactoryTests : IAsyncLifetime
 {
-    private readonly ITestOutputHelper _output;
     private readonly CustomHttpHandlerConfiguration _configuration;
+    private readonly ITestOutputHelper _output;
 
     public ResiliencePipelineFactoryTests(ITestOutputHelper output)
     {
@@ -36,12 +36,18 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
         _configuration = new CustomHttpHandlerConfiguration(configuration);
     }
 
-    public Task InitializeAsync() => Task.CompletedTask;
+    public Task InitializeAsync()
+    {
+        return Task.CompletedTask;
+    }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask;
+    }
 
     /// <summary>
-    /// Tests that the pipeline does not retry on successful status code.
+    ///     Tests that the pipeline does not retry on successful status code.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_SuccessfulStatusCode_NoRetries()
@@ -82,7 +88,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline throws MarketplaceApiClientFallbackException after retries on HttpRequestException.
+    ///     Tests that the pipeline throws MarketplaceApiClientFallbackException after retries on HttpRequestException.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_FallbackAfterRetries_ThrowsFallbackException()
@@ -109,7 +115,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline throws OperationCanceledException when cancellation is requested.
+    ///     Tests that the pipeline throws OperationCanceledException when cancellation is requested.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_CancellationRequested_ThrowsOperationCanceledException()
@@ -140,7 +146,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline retries multiple times on unsuccessful status code.
+    ///     Tests that the pipeline retries multiple times on unsuccessful status code.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_RetriesOnUnsuccessfulStatusCode_ExecutesMultipleAttempts()
@@ -189,7 +195,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline retries multiple times on HttpRequestException.
+    ///     Tests that the pipeline retries multiple times on HttpRequestException.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_RetriesOnHttpRequestException_ExecutesMultipleAttempts()
@@ -237,7 +243,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline retries multiple times on TimeoutRejectedException.
+    ///     Tests that the pipeline retries multiple times on TimeoutRejectedException.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_RetriesOnTimeoutRejectedException_ExecutesMultipleAttempts()
@@ -285,7 +291,7 @@ public class ResiliencePipelineFactoryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the pipeline retries multiple times on RateLimitExceededException.
+    ///     Tests that the pipeline retries multiple times on RateLimitExceededException.
     /// </summary>
     [Fact]
     public async Task ConfigurePipeline_RetriesOnRateLimitExceededException_ExecutesMultipleAttempts()

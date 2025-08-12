@@ -26,9 +26,9 @@ public partial class WbApiClient
                 HttpRequestMessage request = new(HttpMethod.Get, uri);
                 request.Headers.Add("Authorization", authToken.Token);
                 request.AddOptions(
-                    rateLimiter: rateLimiter,
-                    cacheKey: uri,
-                    cacheTtlSeconds: 60 * 60);
+                    rateLimiter,
+                    uri,
+                    60 * 60);
 
                 HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 SubjectsPageDto subjectsPageDto = await response.Content.ReadFromJsonAsync<SubjectsPageDto>(cancellationToken)

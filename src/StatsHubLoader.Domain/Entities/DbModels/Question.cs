@@ -6,8 +6,8 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Domain.Entities.DbModels;
 
 /// <summary>
-/// Represents seller question data mapped to a database table
-/// Uses attributes from StatsHubLoader.Domain for schema definition.
+///     Represents seller question data mapped to a database table
+///     Uses attributes from StatsHubLoader.Domain for schema definition.
 /// </summary>
 [PublicAPI]
 public record Question : IDbModel
@@ -21,21 +21,19 @@ public record Question : IDbModel
     public string QuestionId { get; init; } = string.Empty; // ID Вопроса	Question.id
 
     public string Text { get; init; } = string.Empty; // Текст	Question.text
-    
-    [OrderBy(2)]
-    public DateTime CreatedAt { get; init; } // Дата	Question.createdDate
-    
-    public string? Answer { get; init; } = string.Empty;// Ответ	Question.answer
-    
+
+    [OrderBy(2)] public DateTime CreatedAt { get; init; } // Дата	Question.createdDate
+
+    public string? Answer { get; init; } = string.Empty; // Ответ	Question.answer
+
     public bool WasViewed { get; init; } // Просмотрено ли	Question.wasViewed
 
-    [OrderBy(3)]
-    public int NmId { get; init; } // Article ID (NmId.nmId)
+    [OrderBy(3)] public int NmId { get; init; } // Article ID (NmId.nmId)
 
     public string VendorCode { get; init; } = string.Empty; // Vendor code (NmId.vendorCode)
 
     public string Brand { get; init; } = string.Empty; // Brand (NmId.brandName)
-    
+
     public string NmIdNameFormula { get; init; } = string.Empty; // Formatted NmId and VendorCode
 
     public string StatusCustom { get; init; } = string.Empty; // Custom status

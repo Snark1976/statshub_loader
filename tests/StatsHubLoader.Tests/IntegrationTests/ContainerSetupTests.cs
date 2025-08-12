@@ -1,14 +1,14 @@
-using Xunit;
 using DotNet.Testcontainers.Containers;
 using StatsHubLoader.Tests.Infrastructure;
+using Xunit;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
-/// Tests the setup of Testcontainers for DataBase, MessagingQueue, and DistributedCache.
+///     Tests the setup of Testcontainers for DataBase, MessagingQueue, and DistributedCache.
 /// </summary>
-public class ContainerSetupTests(RedisFixture redis, RabbitMqFixture rabbitMq, ClickHouseFixture clickHouse):
-    IClassFixture<RedisFixture>, 
+public class ContainerSetupTests(RedisFixture redis, RabbitMqFixture rabbitMq, ClickHouseFixture clickHouse) :
+    IClassFixture<RedisFixture>,
     IClassFixture<RabbitMqFixture>,
     IClassFixture<ClickHouseFixture>
 {

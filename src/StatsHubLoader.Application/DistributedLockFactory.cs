@@ -4,12 +4,11 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Application;
 
 /// <summary>
-/// Creates distributed lock instances for specific lock keys.
+///     Creates distributed lock instances for specific lock keys.
 /// </summary>
 public class DistributedLockFactory(ICache cache, ILogger<DistributedLock> logger) : IDistributedLockFactory
 {
-
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public IDistributedLock CreateLock(string lockKey, TimeSpan lockTimeout)
     {
         ArgumentNullException.ThrowIfNull(lockKey);

@@ -14,11 +14,11 @@ public partial class WbApiClient
     public async Task<List<CardDto>> FetchCardsAsync(
         WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
-        List<CardDto>[] results = await Task.WhenAll( 
+        List<CardDto>[] results = await Task.WhenAll(
             FetchCardsAsync(true, authToken, limiterProvider, cancellationToken),
             FetchCardsAsync(false, authToken, limiterProvider, cancellationToken)
-            );
-       return results.SelectMany(x => x).ToList();
+        );
+        return results.SelectMany(x => x).ToList();
     }
 
     private async Task<List<CardDto>> FetchCardsAsync(
@@ -39,7 +39,7 @@ public partial class WbApiClient
                 HttpRequestMessage request = MakeCardsRequest(authToken, rateLimiter, fromTrash, limit, nmId, updateAt);
                 HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 pageWithCards = await response.Content.ReadFromJsonAsync<PageWithCardsDto>(cancellationToken)
-                    ?? throw new InvalidOperationException("Failed to deserialize response into PageWithCardsDto object");
+                                ?? throw new InvalidOperationException("Failed to deserialize response into PageWithCardsDto object");
                 result.AddRange(pageWithCards.Cards.ToList());
                 nmId = pageWithCards.CursorDto.NmID;
                 updateAt = pageWithCards.CursorDto.UpdatedAt;
@@ -63,7 +63,7 @@ public partial class WbApiClient
             {
                 ["cursor"] = new JsonObject
                 {
-                    ["limit"] = limit,
+                    ["limit"] = limit
                 },
                 ["filter"] = new JsonObject { ["withPhoto"] = -1 }
             }
@@ -76,8 +76,8 @@ public partial class WbApiClient
         request.Content = JsonContent.Create(content);
         request.Headers.Add("Authorization", authToken.Token);
         request.AddOptions(
-            rateLimiter: rateLimiter,
-            cacheKey: content.ToJsonString() + uri + authToken.SellerId
+            rateLimiter,
+            content.ToJsonString() + uri + authToken.SellerId
         );
         return request;
     }

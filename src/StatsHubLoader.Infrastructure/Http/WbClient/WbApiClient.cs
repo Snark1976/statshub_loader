@@ -1,14 +1,13 @@
-using Microsoft.Extensions.Logging;
-using StatsHubLoader.Infrastructure.Http.WbClients;
-
 namespace StatsHubLoader.Infrastructure.Http.WbClient;
 
 /// <summary>
-/// HTTP client for interacting with the Wildberries API.
+///     HTTP client for interacting with the Wildberries API.
 /// </summary>
-public partial class WbApiClient(IHttpClientFactory httpClientFactory, ILogger<WbApiClient> _logger) : IWbApiClient
+public partial class WbApiClient(IHttpClientFactory httpClientFactory) : IWbApiClient
 {
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient("MarketplaceApiClient");
-    
+    private readonly TimeZoneInfo _moscowZone = TimeZoneInfo.FindSystemTimeZoneById("Russian Standard Time");
+
+
     // Реализация каждого метода выгрузки вынесена в отдельный файл
 }

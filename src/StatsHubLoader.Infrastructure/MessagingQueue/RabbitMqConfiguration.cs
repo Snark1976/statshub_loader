@@ -6,10 +6,9 @@ namespace StatsHubLoader.Infrastructure.MessagingQueue;
 public class RabbitMqConfiguration
 {
     private readonly string _host;
+    private readonly string _password;
     private readonly int _port;
     private readonly string _userName;
-    private readonly string _password;
-    public string QueueName { get; }
 
     public RabbitMqConfiguration(IConfiguration configuration)
     {
@@ -20,6 +19,8 @@ public class RabbitMqConfiguration
         QueueName = section["QueueName"] ?? throw new InvalidOperationException("MessagingQueue QueueName is missing.");
         _port = int.TryParse(section["Port"], out int port) ? port : throw new InvalidOperationException("MessagingQueue Port is invalid.");
     }
+
+    public string QueueName { get; }
 
     public IConnectionFactory CreateConnectionFactory()
     {

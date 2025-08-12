@@ -1,33 +1,28 @@
-﻿using StatsHubLoader.Domain.DTO;
+using StatsHubLoader.Domain.DTO;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Infrastructure.Http.WbClient;
 
 /// <summary>
-/// Интерфейс для взаимодействия с API маркетплейса (Wildberries).
-/// Предоставляет методы для получения данных об отзывах, вопросах, заказах и расходах на продвижение.
+///     Интерфейс для взаимодействия с API маркетплейса (Wildberries).
+///     Предоставляет методы для получения данных об отзывах, вопросах, заказах и расходах на продвижение.
 /// </summary>
 public interface IWbApiClient2
 {
-    
-
     /// <summary>
-    /// Асинхронно получает список расходов на продвижение из API маркетплейса за указанный период.
+    ///     Асинхронно получает список расходов на продвижение из API маркетплейса за указанный период.
     /// </summary>
     /// <param name="from">Дата начала периода для выборки расходов.</param>
     /// <param name="to">Дата окончания периода для выборки расходов.</param>
     /// <param name="authToken">Токен авторизации для доступа к API.</param>
     /// <param name="limiterProvider">Провайдер ограничения скорости запросов.</param>
     /// <param name="cancellationToken">Токен отмены для асинхронной операции (опционально).</param>
-    /// <returns>Список объектов <see cref="PromotionCostDto"/>, представляющих расходы на продвижение.</returns>
+    /// <returns>Список объектов <see cref="PromotionCostDto" />, представляющих расходы на продвижение.</returns>
     Task<List<PromotionCostDto>> FetchPromotionCostsAsync(
         DateTime from,
         DateTime to,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken = default);
-
-
-
 }

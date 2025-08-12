@@ -1,10 +1,12 @@
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.MessagingQueue;
@@ -13,30 +15,29 @@ using StatsHubLoader.Worker;
 using Testcontainers.RabbitMq;
 using Xunit;
 using Xunit.Abstractions;
-using RabbitMQ.Client.Exceptions;
 using RabbitMqConfiguration = StatsHubLoader.Infrastructure.MessagingQueue.RabbitMqConfiguration;
 using SWorker = StatsHubLoader.Worker.Worker;
 
 namespace StatsHubLoader.Tests.IntegrationTests;
 
 /// <summary>
-/// Integration tests for the Worker class, verifying interaction with RabbitMQ queue and handling of valid/invalid tasks.
+///     Integration tests for the Worker class, verifying interaction with RabbitMQ queue and handling of valid/invalid tasks.
 /// </summary>
 public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixture>
 {
-    private readonly RabbitMqContainer _rabbitMqContainer;
-    private readonly SWorker _worker;
-    private readonly IMessageConsumer _messageConsumer;
-    private readonly RabbitMqTestPublisher _publisher;
-    private readonly IStatsCollectorFactory _statsCollectorFactory;
-    private readonly ILogger<WorkerIntegrationTests> _logger;
-    private readonly ILogger<SWorker> _workerLogger;
     private readonly IDistributedLockFactory _distributedLockFactory;
-    private readonly IRateLimiterProviderFactory _rateLimiterProviderFactory;
+    private readonly ILogger<WorkerIntegrationTests> _logger;
+    private readonly IMessageConsumer _messageConsumer;
     private readonly MethodInfo _processMessageAsyncMethod;
+    private readonly RabbitMqTestPublisher _publisher;
+    private readonly RabbitMqContainer _rabbitMqContainer;
+    private readonly IRateLimiterProviderFactory _rateLimiterProviderFactory;
+    private readonly IStatsCollectorFactory _statsCollectorFactory;
+    private readonly SWorker _worker;
+    private readonly ILogger<SWorker> _workerLogger;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="WorkerIntegrationTests"/> class.
+    ///     Initializes a new instance of the <see cref="WorkerIntegrationTests" /> class.
     /// </summary>
     public WorkerIntegrationTests(ITestOutputHelper outputHelper, RabbitMqFixture rabbitMqFixture)
     {
@@ -72,15 +73,39 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
         IServiceProvider serviceProvider = services.BuildServiceProvider();
 
         _worker = serviceProvider.GetService<SWorker>() ?? throw new InvalidOperationException("Failed to resolve SWorker from service provider.");
-        _messageConsumer = serviceProvider.GetService<IMessageConsumer>() ?? throw new InvalidOperationException("Failed to resolve IMessageConsumer from service provider.");
-        _publisher = serviceProvider.GetService<RabbitMqTestPublisher>() ?? throw new InvalidOperationException("Failed to resolve RabbitMqTestPublisher from service provider.");
-        _statsCollectorFactory = serviceProvider.GetService<IStatsCollectorFactory>() ?? throw new InvalidOperationException("Failed to resolve IStatsCollectorFactory from service provider.");
-        _distributedLockFactory = serviceProvider.GetService<IDistributedLockFactory>() ?? throw new InvalidOperationException("Failed to resolve IDistributedLockFactory from service provider.");
-        _rateLimiterProviderFactory = serviceProvider.GetService<IRateLimiterProviderFactory>() ?? throw new InvalidOperationException("Failed to resolve IRateLimiterProviderFactory from service provider.");
+        _messageConsumer = serviceProvider.GetService<IMessageConsumer>() ??
+                           throw new InvalidOperationException("Failed to resolve IMessageConsumer from service provider.");
+        _publisher = serviceProvider.GetService<RabbitMqTestPublisher>() ??
+                     throw new InvalidOperationException("Failed to resolve RabbitMqTestPublisher from service provider.");
+        _statsCollectorFactory = serviceProvider.GetService<IStatsCollectorFactory>() ??
+                                 throw new InvalidOperationException("Failed to resolve IStatsCollectorFactory from service provider.");
+        _distributedLockFactory = serviceProvider.GetService<IDistributedLockFactory>() ??
+                                  throw new InvalidOperationException("Failed to resolve IDistributedLockFactory from service provider.");
+        _rateLimiterProviderFactory = serviceProvider.GetService<IRateLimiterProviderFactory>() ??
+                                      throw new InvalidOperationException("Failed to resolve IRateLimiterProviderFactory from service provider.");
 
         _processMessageAsyncMethod = typeof(SWorker)
-            .GetMethod("ProcessMessageAsync", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(string)], null)
-            ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
+                                         .GetMethod("ProcessMessageAsync", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(string)],
+                                             null)
+                                     ?? throw new InvalidOperationException("Method ProcessMessageAsync not found.");
+    }
+
+    public async Task InitializeAsync()
+    {
+        try
+        {
+            await SetupRabbitMqQueue();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to setup RabbitMQ queue 'test-queue'.");
+            throw;
+        }
+    }
+
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask; // RabbitMqFixture manages container disposal
     }
 
     private IConfiguration ConfigureMockConfiguration()
@@ -92,25 +117,25 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
         string queueName = "test-queue";
 
         string jsonConfig = $$"""
-            {
-                "Worker": {
-                    "MaxConcurrentWorkers": "5",
-                    "SellerProcessingTimeoutSeconds": "1800",
-                    "BasicLockIntervalInSecond": "60",
-                    "LockExtensionIntervalInSeconds": "30"
-                },
-                "RabbitMQ": {
-                    "Host": "{{host}}",
-                    "Port": "{{port}}",
-                    "UserName": "{{userName}}",
-                    "Password": "{{password}}",
-                    "QueueName": "{{queueName}}"
-                }
-            }
-            """;
+                              {
+                                  "Worker": {
+                                      "MaxConcurrentWorkers": "5",
+                                      "SellerProcessingTimeoutSeconds": "1800",
+                                      "BasicLockIntervalInSecond": "60",
+                                      "LockExtensionIntervalInSeconds": "30"
+                                  },
+                                  "RabbitMQ": {
+                                      "Host": "{{host}}",
+                                      "Port": "{{port}}",
+                                      "UserName": "{{userName}}",
+                                      "Password": "{{password}}",
+                                      "QueueName": "{{queueName}}"
+                                  }
+                              }
+                              """;
 
         return new ConfigurationBuilder()
-            .AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(jsonConfig)))
+            .AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(jsonConfig)))
             .Build();
     }
 
@@ -124,11 +149,10 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
             }.CreateConnectionAsync(cancellationToken);
             await using IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
             await channel.QueueDeclareAsync(
-                queue: "test-queue",
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
+                "test-queue",
+                true,
+                false,
+                false,
                 cancellationToken: cancellationToken
             );
         }
@@ -194,7 +218,7 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
             LogLevel.Information,
             Arg.Any<EventId>(),
             Arg.Is<object>(o => o.ToString()!.Contains("Task processing completed") &&
-                               o.ToString()!.Contains("1 of 1 collectors succeeded")),
+                                o.ToString()!.Contains("1 of 1 collectors succeeded")),
             null,
             Arg.Any<Func<object, Exception?, string>>());
     }
@@ -295,23 +319,5 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
             _logger.LogError(ex, "Unexpected error while invoking ProcessMessageAsync.");
             throw;
         }
-    }
-
-    public async Task InitializeAsync()
-    {
-        try
-        {
-            await SetupRabbitMqQueue();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to setup RabbitMQ queue 'test-queue'.");
-            throw;
-        }
-    }
-
-    public Task DisposeAsync()
-    {
-        return Task.CompletedTask; // RabbitMqFixture manages container disposal
     }
 }

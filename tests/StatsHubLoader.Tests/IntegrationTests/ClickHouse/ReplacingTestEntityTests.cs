@@ -13,14 +13,14 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse;
 public class ReplacingTestEntityTests : IClassFixture<ClickHouseFixture>, IDisposable
 {
     private readonly ClickHouseConnection _connection;
-    private readonly ClickHouseRepository<ReplacingTestEntity> _replacingRepository;
     private readonly ClickHouseMigrationService<ReplacingTestEntity> _replacingMigrationService;
+    private readonly ClickHouseRepository<ReplacingTestEntity> _replacingRepository;
 
     public ReplacingTestEntityTests(ClickHouseFixture clickHouseFixture)
     {
         ClickHouseContainer clickHouseContainer = clickHouseFixture.Container;
 
-        string connectionString = 
+        string connectionString =
             $"Host={clickHouseContainer.Hostname};Port={clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
 
         _connection = new ClickHouseConnection(connectionString);
@@ -31,17 +31,17 @@ public class ReplacingTestEntityTests : IClassFixture<ClickHouseFixture>, IDispo
         ApplyMigrations().GetAwaiter().GetResult();
     }
 
-    private async Task ApplyMigrations()
-    {
-        await _replacingMigrationService.ApplyAllMigrationsAsync();
-    }
-
     public void Dispose()
     {
         DropTestTable().GetAwaiter().GetResult();
         _connection.Close();
         _connection.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private async Task ApplyMigrations()
+    {
+        await _replacingMigrationService.ApplyAllMigrationsAsync();
     }
 
     private async Task DropTestTable()
@@ -68,7 +68,6 @@ public class ReplacingTestEntityTests : IClassFixture<ClickHouseFixture>, IDispo
         await using DbDataReader reader = await cmd.ExecuteReaderAsync();
         List<ReplacingTestEntity> entities = [];
         while (await reader.ReadAsync())
-        {
             entities.Add(new ReplacingTestEntity
             {
                 SellerId = reader.GetGuid(0),
@@ -77,7 +76,6 @@ public class ReplacingTestEntityTests : IClassFixture<ClickHouseFixture>, IDispo
                 LastChangeDate = reader.GetDateTime(3),
                 Date = reader.GetDateTime(4)
             });
-        }
         return entities;
     }
 
@@ -200,7 +198,7 @@ public class ReplacingTestEntityTests : IClassFixture<ClickHouseFixture>, IDispo
     }
 
     /// <summary>
-    /// Performs an optimize operation on the ReplacingTestEntities table to force a merge.
+    ///     Performs an optimize operation on the ReplacingTestEntities table to force a merge.
     /// </summary>
     /// <returns>A task representing the asynchronous operation.</returns>
     private async Task OptimizeTable()

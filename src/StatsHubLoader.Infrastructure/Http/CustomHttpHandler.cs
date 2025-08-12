@@ -1,26 +1,26 @@
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Logging;
-using StatsHubLoader.Domain.Exceptions;
-using StatsHubLoader.Domain.Interfaces;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
+using StatsHubLoader.Domain.Exceptions;
+using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Infrastructure.Http;
 
 /// <summary>
-/// Custom HTTP message handler for handling rate limiting, caching, metrics, and request processing.
+///     Custom HTTP message handler for handling rate limiting, caching, metrics, and request processing.
 /// </summary>
 public sealed class CustomHttpHandler(
     CustomHttpHandlerConfiguration configuration,
     HttpMetrics metrics,
     ICache cache,
     ILogger<CustomHttpHandler> logger
-    ) : DelegatingHandler
+) : DelegatingHandler
 {
     /// <summary>
-    /// Sends an HTTP request with rate limiting, caching, and metrics.
+    ///     Sends an HTTP request with rate limiting, caching, and metrics.
     /// </summary>
     /// <param name="request">The HTTP request message.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -31,17 +31,14 @@ public sealed class CustomHttpHandler(
         Stopwatch stopwatch = new();
         try
         {
-            (string? cacheKey, HttpResponseMessage? cachedResponse) = await TryGetFromCacheAsync(request,  cancellationToken);
-            if (cachedResponse != null)
-            {
-                return cachedResponse;
-            }
-            
+            (string? cacheKey, HttpResponseMessage? cachedResponse) = await TryGetFromCacheAsync(request, cancellationToken);
+            if (cachedResponse != null) return cachedResponse;
+
             await ApplyRateLimitingAsync(request, cancellationToken);
             stopwatch.Start();
             HttpResponseMessage response = await base.SendAsync(request, cancellationToken);
             stopwatch.Stop();
-            
+
             bool isSuccess = request.GetSuccessStatusCodes(configuration).Contains((int)response.StatusCode);
             logger.LogDebug("HTTP {Method} {Uri} returned {StatusCode} in {DurationMs}ms",
                 request.Method, request.RequestUri, response.StatusCode, stopwatch.ElapsedMilliseconds);
@@ -68,7 +65,7 @@ public sealed class CustomHttpHandler(
     }
 
     /// <summary>
-    /// Attempts to retrieve a response from the cache if a cache key is provided.
+    ///     Attempts to retrieve a response from the cache if a cache key is provided.
     /// </summary>
     /// <param name="request">The HTTP request message.</param>
     /// <param name="cancellationToken"></param>
@@ -82,6 +79,7 @@ public sealed class CustomHttpHandler(
             logger.LogDebug("No cache key for request");
             return (null, null);
         }
+
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -91,6 +89,7 @@ public sealed class CustomHttpHandler(
                 logger.LogDebug("Cache miss for key {CacheKey}", cacheKey);
                 return (cacheKey, null);
             }
+
             HttpResponseMessage? cachedResponse = DeserializeHttpResponseMessage(cachedData);
             logger.LogDebug("Cache {CacheResult} for key {CacheKey}", cachedResponse is null ? "error" : "hit", cacheKey);
             return (cacheKey, cachedResponse);
@@ -103,7 +102,7 @@ public sealed class CustomHttpHandler(
     }
 
     /// <summary>
-    /// Applies rate limiting to the request.
+    ///     Applies rate limiting to the request.
     /// </summary>
     private async Task ApplyRateLimitingAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -115,7 +114,6 @@ public sealed class CustomHttpHandler(
         try
         {
             while (!lease.IsAcquired && retryCount < configuration.MaxRetryAttemptsForLimiter)
-            {
                 if (lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
                 {
                     logger.LogDebug("Rate limit exceeded for {RequestKey}, retrying after {RetryAfterMs}ms, attempt {RetryCount}/{MaxRetries}",
@@ -130,12 +128,10 @@ public sealed class CustomHttpHandler(
                 {
                     throw new RateLimitExceededException($"Rate limit exceeded for {requestKey}, no RetryAfter metadata");
                 }
-            }
+
             if (!lease.IsAcquired)
-            {
                 throw new RateLimitExceededException(
                     $"Rate limit exceeded for {requestKey} after {configuration.MaxRetryAttemptsForLimiter} retries");
-            }
         }
         finally
         {
@@ -144,7 +140,7 @@ public sealed class CustomHttpHandler(
     }
 
     /// <summary>
-    /// Caches the response if a cache key and options are provided.
+    ///     Caches the response if a cache key and options are provided.
     /// </summary>
     private async Task CacheResponseAsync(HttpResponseMessage response, string cacheKey, int cacheTtlSeconds, CancellationToken cancellationToken)
     {
@@ -175,7 +171,7 @@ public sealed class CustomHttpHandler(
     }
 
     /// <summary>
-    /// Deserializes a byte array into a HttpResponseMessage.
+    ///     Deserializes a byte array into a HttpResponseMessage.
     /// </summary>
     /// <param name="data">The byte array to deserialize.</param>
     /// <returns>The deserialized HttpResponseMessage, or null if deserialization fails.</returns>
@@ -190,14 +186,9 @@ public sealed class CustomHttpHandler(
         {
             Content = new ByteArrayContent(cachedResponse.Content)
         };
-        foreach (KeyValuePair<string, string[]> header in cachedResponse.Headers)
-        {
-            response.Headers.TryAddWithoutValidation(header.Key, header.Value);
-        }
+        foreach (KeyValuePair<string, string[]> header in cachedResponse.Headers) response.Headers.TryAddWithoutValidation(header.Key, header.Value);
         foreach (KeyValuePair<string, string[]> header in cachedResponse.ContentHeaders)
-        {
             response.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
-        }
         return response;
     }
 }

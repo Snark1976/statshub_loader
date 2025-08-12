@@ -4,7 +4,7 @@ using System.Diagnostics.Metrics;
 namespace StatsHubLoader.Infrastructure.Http;
 
 /// <summary>
-/// Interface for recording histogram metrics.
+///     Interface for recording histogram metrics.
 /// </summary>
 public interface IMetricHistogram
 {
@@ -12,7 +12,7 @@ public interface IMetricHistogram
 }
 
 /// <summary>
-/// Interface for recording counter metrics.
+///     Interface for recording counter metrics.
 /// </summary>
 public interface IMetricCounter
 {
@@ -20,7 +20,7 @@ public interface IMetricCounter
 }
 
 /// <summary>
-/// Adapter for System.Diagnostics.Metrics.Histogram to implement IMetricHistogram.
+///     Adapter for System.Diagnostics.Metrics.Histogram to implement IMetricHistogram.
 /// </summary>
 public class MetricHistogramAdapter(Histogram<double> histogram) : IMetricHistogram
 {
@@ -31,7 +31,7 @@ public class MetricHistogramAdapter(Histogram<double> histogram) : IMetricHistog
 }
 
 /// <summary>
-/// Adapter for System.Diagnostics.Metrics.Counter to implement IMetricCounter.
+///     Adapter for System.Diagnostics.Metrics.Counter to implement IMetricCounter.
 /// </summary>
 public class MetricCounterAdapter(Counter<long> counter) : IMetricCounter
 {
@@ -42,25 +42,25 @@ public class MetricCounterAdapter(Counter<long> counter) : IMetricCounter
 }
 
 /// <summary>
-/// Manages HTTP metrics for tracking request duration and total requests.
+///     Manages HTTP metrics for tracking request duration and total requests.
 /// </summary>
 public class HttpMetrics(IMetricHistogram requestDuration, IMetricCounter requestsTotal)
 {
     public HttpMetrics() : this(
         new MetricHistogramAdapter(
             new Meter("StatsHubLoader.Http", "1.0.0").CreateHistogram<double>(
-                name: "http_request_duration_ms",
-                unit: "ms",
-                description: "Duration of HTTP requests in milliseconds")),
+                "http_request_duration_ms",
+                "ms",
+                "Duration of HTTP requests in milliseconds")),
         new MetricCounterAdapter(
             new Meter("StatsHubLoader.Http", "1.0.0").CreateCounter<long>(
-                name: "http_requests_total",
+                "http_requests_total",
                 description: "Total number of HTTP requests")))
     {
     }
 
     /// <summary>
-    /// Records the duration and outcome of an HTTP request.
+    ///     Records the duration and outcome of an HTTP request.
     /// </summary>
     /// <param name="requestKey">Key for stored metrics. Must not be null or empty.</param>
     /// <param name="statusCode">The HTTP status code of the response. Must be positive.</param>
@@ -69,7 +69,7 @@ public class HttpMetrics(IMetricHistogram requestDuration, IMetricCounter reques
     /// <exception cref="ArgumentNullException">Thrown when requestKey is null or empty.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when statusCode is not positive or durationMs is negative.</exception>
     public void RecordRequest(string requestKey, int statusCode, bool isSuccess, double durationMs)
-    { 
+    {
         ArgumentException.ThrowIfNullOrEmpty(requestKey, "Request key must not be null or empty.");
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(statusCode, 0, nameof(statusCode));
         ArgumentOutOfRangeException.ThrowIfLessThan(durationMs, 0, nameof(durationMs));

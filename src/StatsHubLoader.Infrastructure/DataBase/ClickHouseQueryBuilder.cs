@@ -5,29 +5,21 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Infrastructure.DataBase;
 
 /// <summary>
-/// A fluent builder for constructing SQL queries compatible with ClickHouse.
+///     A fluent builder for constructing SQL queries compatible with ClickHouse.
 /// </summary>
 public class ClickHouseQueryBuilder : IQueryBuilder
 {
-    private string? _tableName;
-    private QueryType _queryType = QueryType.None;
+    private readonly List<string> _orderByClauses = [];
     private readonly List<string> _selectColumns = [];
     private readonly List<string> _setClauses = [];
     private readonly List<string> _whereClauses = [];
-    private readonly List<string> _orderByClauses = [];
     private int? _limit;
     private int? _offset;
-
-    private enum QueryType
-    {
-        None,
-        Select,
-        Update,
-        Delete
-    }
+    private QueryType _queryType = QueryType.None;
+    private string? _tableName;
 
     /// <summary>
-    /// Specifies the table name for the query.
+    ///     Specifies the table name for the query.
     /// </summary>
     /// <param name="tableName">The name of the table.</param>
     /// <returns>The current query builder instance.</returns>
@@ -44,7 +36,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Specifies the columns to select in a SELECT query with optional sorting.
+    ///     Specifies the columns to select in a SELECT query with optional sorting.
     /// </summary>
     /// <param name="columns">Comma-separated list of column names or "*".</param>
     /// <returns>The current query builder instance.</returns>
@@ -58,21 +50,17 @@ public class ClickHouseQueryBuilder : IQueryBuilder
         _queryType = QueryType.Select;
 
         columns = columns.Select(c => c.Trim()).Where(c => !string.IsNullOrEmpty(c)).ToArray();
-        
+
         if (columns.Length == 0)
-        {
             _selectColumns.Add("*");
-        }
         else
-        {
             _selectColumns.AddRange(columns);
-        }
 
         return this;
     }
 
     /// <summary>
-    /// Adds sorting clauses to the SELECT query.
+    ///     Adds sorting clauses to the SELECT query.
     /// </summary>
     /// <param name="columns">Array of column names with optional ASC/DESC (e.g., "Date ASC", "NmId DESC").</param>
     /// <returns>The current query builder instance.</returns>
@@ -87,7 +75,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Adds pagination to the SELECT query.
+    ///     Adds pagination to the SELECT query.
     /// </summary>
     /// <param name="pageNumber">The page number (1-based).</param>
     /// <param name="pageSize">The number of items per page.</param>
@@ -108,7 +96,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Adds fields to update in an UPDATE query.
+    ///     Adds fields to update in an UPDATE query.
     /// </summary>
     /// <param name="values">Dictionary of column names and their new values.</param>
     /// <returns>The current query builder instance.</returns>
@@ -134,7 +122,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Sets the query type to DELETE.
+    ///     Sets the query type to DELETE.
     /// </summary>
     /// <returns>The current query builder instance.</returns>
     /// <exception cref="InvalidOperationException">Thrown if a different query type is already set.</exception>
@@ -148,21 +136,21 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Adds a WHERE clause condition.
+    ///     Adds a WHERE clause condition.
     /// </summary>
     /// <param name="items">Items for forming the WHERE clause</param>
     /// <returns>The current query builder instance.</returns>
     /// <exception cref="ArgumentException">Thrown if items is null or empty.</exception>
     /// <exception cref="InvalidOperationException">Thrown if no query type is set.</exception>
-    public IQueryBuilder Where(List<(string Condition, object[] ConditionParams)> items) 
+    public IQueryBuilder Where(List<(string Condition, object[] ConditionParams)> items)
     {
         foreach ((string condition, object[] conditionParams) in items)
             Where(condition, conditionParams);
         return this;
     }
-    
+
     /// <summary>
-    /// Adds a WHERE clause condition.
+    ///     Adds a WHERE clause condition.
     /// </summary>
     /// <param name="condition">Condition with placeholders {0}, {1}, etc.</param>
     /// <param name="conditionParams">Parameters to substitute into the condition.</param>
@@ -174,17 +162,14 @@ public class ClickHouseQueryBuilder : IQueryBuilder
         if (string.IsNullOrWhiteSpace(condition))
             throw new ArgumentException("Condition cannot be empty.", nameof(condition));
 
-        for (int i = 0; i < conditionParams.Length; i++)
-        {
-            condition = condition.Replace($"{{{i}}}", FormatValue(conditionParams[i]));
-        }
+        for (int i = 0; i < conditionParams.Length; i++) condition = condition.Replace($"{{{i}}}", FormatValue(conditionParams[i]));
 
         _whereClauses.Add(condition);
         return this;
     }
 
     /// <summary>
-    /// Builds the final SQL query string based on the query type.
+    ///     Builds the final SQL query string based on the query type.
     /// </summary>
     /// <returns>The constructed SQL query.</returns>
     /// <exception cref="InvalidOperationException">Thrown if table name is not set or query type is invalid.</exception>
@@ -204,7 +189,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Builds a SELECT query.
+    ///     Builds a SELECT query.
     /// </summary>
     /// <returns>The constructed SELECT query.</returns>
     /// <exception cref="InvalidOperationException">Thrown if no columns are specified for SELECT.</exception>
@@ -230,17 +215,14 @@ public class ClickHouseQueryBuilder : IQueryBuilder
             sqlBuilder.Append(string.Join(", ", _orderByClauses));
         }
 
-        if (_limit.HasValue && _offset.HasValue)
-        {
-            sqlBuilder.Append($" LIMIT {_limit} OFFSET {_offset}");
-        }
+        if (_limit.HasValue && _offset.HasValue) sqlBuilder.Append($" LIMIT {_limit} OFFSET {_offset}");
 
         ClearState();
         return sqlBuilder.ToString();
     }
 
     /// <summary>
-    /// Builds an UPDATE query.
+    ///     Builds an UPDATE query.
     /// </summary>
     /// <returns>The constructed UPDATE query.</returns>
     /// <exception cref="InvalidOperationException">Thrown if no fields are specified for UPDATE.</exception>
@@ -248,12 +230,12 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     {
         if (_setClauses.Count == 0)
             throw new InvalidOperationException("No fields specified for UPDATE.");
-        
+
         if (_whereClauses.Count == 0)
             throw new InvalidOperationException("WHERE clause is required for UPDATE.");
 
         StringBuilder sqlBuilder = new();
-        
+
         sqlBuilder.Append($"ALTER TABLE {EscapeIdentifier(_tableName!)} UPDATE ");
         sqlBuilder.Append(string.Join(", ", _setClauses));
 
@@ -265,7 +247,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Builds a DELETE query.
+    ///     Builds a DELETE query.
     /// </summary>
     /// <returns>The constructed DELETE query.</returns>
     /// <exception cref="InvalidOperationException">Thrown if no WHERE clause is specified for DELETE.</exception>
@@ -285,7 +267,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Clears the builder state after query construction.
+    ///     Clears the builder state after query construction.
     /// </summary>
     private void ClearState()
     {
@@ -298,7 +280,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Formats a value as a string suitable for inclusion in a SQL query.
+    ///     Formats a value as a string suitable for inclusion in a SQL query.
     /// </summary>
     /// <param name="value">The value to format.</param>
     /// <returns>A string representation of the value.</returns>
@@ -331,14 +313,22 @@ public class ClickHouseQueryBuilder : IQueryBuilder
     }
 
     /// <summary>
-    /// Escapes an identifier (table or column name) for safe use in SQL.
+    ///     Escapes an identifier (table or column name) for safe use in SQL.
     /// </summary>
     /// <param name="identifier">The identifier to escape.</param>
     /// <returns>The escaped identifier.</returns>
     private static string EscapeIdentifier(string identifier)
     {
-        if (identifier == "*" || identifier.StartsWith('`') && identifier.EndsWith('`')) return identifier;
+        if (identifier == "*" || (identifier.StartsWith('`') && identifier.EndsWith('`'))) return identifier;
 
         return $"`{identifier.Replace("`", "``")}`";
+    }
+
+    private enum QueryType
+    {
+        None,
+        Select,
+        Update,
+        Delete
     }
 }

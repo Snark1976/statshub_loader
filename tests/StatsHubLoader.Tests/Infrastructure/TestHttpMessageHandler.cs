@@ -3,7 +3,7 @@ using Xunit.Abstractions;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-///TestHttpMessageHandler to make SendAsync accessible for mocking
+///     TestHttpMessageHandler to make SendAsync accessible for mocking
 /// </summary>
 /// <param name="sendAsync"></param>
 /// <param name="output"></param>
@@ -15,7 +15,7 @@ public class TestHttpMessageHandler(
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        if (addLogs) 
+        if (addLogs)
             output.WriteLine($"TestHttpMessageHandler: Sending request to {request.RequestUri}, Method: {request.Method}");
         try
         {

@@ -1,18 +1,18 @@
-using FluentAssertions;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using NSubstitute;
-using StatsHubLoader.Domain.Exceptions;
-using StatsHubLoader.Domain.Interfaces;
-using StatsHubLoader.Infrastructure.Http;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using FluentAssertions;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using NSubstitute.Core;
+using StatsHubLoader.Domain.Exceptions;
+using StatsHubLoader.Domain.Interfaces;
+using StatsHubLoader.Infrastructure.Http;
 using StatsHubLoader.Tests.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
@@ -22,7 +22,7 @@ namespace StatsHubLoader.Tests.UnitTests.CustomHttpClient;
 public class CustomHttpHandlerTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Creates a test setup with customizable configuration, HTTP response, and rate limiter options.
+    ///     Creates a test setup with customizable configuration, HTTP response, and rate limiter options.
     /// </summary>
     /// <param name="configData">The configuration data dictionary. If null, default configuration is used.</param>
     /// <param name="httpResponseFunc">The function that returns the HTTP response. If null, default response is used.</param>
@@ -225,7 +225,8 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
             .WithMessage("Failed to get successful response after 2 retries: Network error")
             .WithInnerException(typeof(HttpRequestException), "Network error");
         metrics.Received(2).RecordRequest("GET https://example.com/", 500, false, 0.0);
-        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>());
+        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -242,7 +243,8 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
             AutoReplenishment = true
         };
 
-        (HttpClient client, ICache cache, HttpMetrics metrics, TokenBucketRateLimiter rateLimiter) = CreateTestSetup(rateLimiterOptions: rateLimiterOptions);
+        (HttpClient client, ICache cache, HttpMetrics metrics, TokenBucketRateLimiter rateLimiter) =
+            CreateTestSetup(rateLimiterOptions: rateLimiterOptions);
 
         HttpRequestMessage request = new(HttpMethod.Get, "https://example.com");
         request.AddOptions(rateLimiter, "cache-key", 600, [200]);
@@ -268,15 +270,15 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
         cachedResponse.StatusCode.Should().Be((int)HttpStatusCode.OK);
         cachedResponse.Content.Should().NotBeNull();
     }
-    
+
     /// <summary>
-    /// Tests that a request resulting in a 400 Bad Request response triggers retries and throws MarketplaceApiClientFallbackException.
+    ///     Tests that a request resulting in a 400 Bad Request response triggers retries and throws MarketplaceApiClientFallbackException.
     /// </summary>
     [Fact]
     public async Task SendAsync_BadRequest_RetriesAndThrowsException()
     {
         // Arrange
-        (HttpClient client, ICache cache, HttpMetrics metrics, TokenBucketRateLimiter rateLimiter) = CreateTestSetup((req, _) => 
+        (HttpClient client, ICache cache, HttpMetrics metrics, TokenBucketRateLimiter rateLimiter) = CreateTestSetup((req, _) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
             {
                 RequestMessage = req,
@@ -296,13 +298,14 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
             .Where(ex => ex.Response != null && ex.Response.StatusCode == HttpStatusCode.BadRequest);
 
         await cache.Received(1).GetAsync<byte[]>("cache-key", Arg.Any<CancellationToken>());
-        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>());
+        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+            Arg.Any<CancellationToken>());
         metrics.Received(2).RecordRequest("GET https://example.com/", (int)HttpStatusCode.BadRequest, false, 0.0);
     }
-    
+
     /// <summary>
-    /// Tests that a request resulting in a 429 Too Many Requests response triggers retries with Retry-After delay
-    /// and throws MarketplaceApiClientFallbackException after maximum attempts.
+    ///     Tests that a request resulting in a 429 Too Many Requests response triggers retries with Retry-After delay
+    ///     and throws MarketplaceApiClientFallbackException after maximum attempts.
     /// </summary>
     [Fact]
     public async Task SendAsync_TooManyRequests_RetriesWithRetryAfterAndThrowsException()
@@ -335,13 +338,14 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
             .Where(ex => ex.Response != null && ex.Response.StatusCode == HttpStatusCode.TooManyRequests);
 
         await cache.Received(1).GetAsync<byte[]>("cache-key", Arg.Any<CancellationToken>());
-        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>());
+        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+            Arg.Any<CancellationToken>());
         metrics.Received(2).RecordRequest("GET https://example.com/", (int)HttpStatusCode.TooManyRequests, false, 0.0);
         requestCount.Should().Be(3, "The handler should attempt the request three times (initial + 2 retries) based on MaxRetryAttemptsForRequest");
     }
-    
+
     /// <summary>
-    /// Tests that a request cancelled via CancellationToken throws OperationCanceledException and does not cache or record metrics.
+    ///     Tests that a request cancelled via CancellationToken throws OperationCanceledException and does not cache or record metrics.
     /// </summary>
     [Fact]
     public async Task SendAsync_CancellationRequested_ThrowsOperationCanceledException()
@@ -363,7 +367,8 @@ public class CustomHttpHandlerTests(ITestOutputHelper output)
         // Assert
         await act.Should().ThrowAsync<OperationCanceledException>();
         await cache.Received(0).GetAsync<byte[]>(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>());
+        await cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+            Arg.Any<CancellationToken>());
         metrics.Received(0).RecordRequest(request.GetRequestKey(), 200, false, 0.1);
     }
 }
