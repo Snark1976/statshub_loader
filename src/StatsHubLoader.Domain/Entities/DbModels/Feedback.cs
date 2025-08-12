@@ -10,7 +10,6 @@ namespace StatsHubLoader.Domain.Entities.DbModels;
 /// Uses attributes from StatsHubLoader.Domain for schema definition.
 /// </summary>
 [PublicAPI]
-[TableEngine("ReplacingMergeTree(LastChangeDate)")]
 public record Feedback : IDbModel
 {
     [SelectKey(ComparisonOperator.Equal)]

@@ -61,11 +61,6 @@ public record DailyStatDto(
     [property: JsonPropertyName("apps")] IReadOnlyList<AppDailyStatDto> AppStat
 );
 
-[PublicAPI]
-public record IntervalDto(
-    [property: JsonPropertyName("begin")] string Begin,
-    [property: JsonPropertyName("end")] string End
-);
 
 [PublicAPI]
 public record CardDailyStatDto(
