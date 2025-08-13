@@ -46,7 +46,7 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     {
         return
         [
-            CreateCollector("wbAcceptance")
+            CreateCollector("wbQuestions")
         ];
     }
 

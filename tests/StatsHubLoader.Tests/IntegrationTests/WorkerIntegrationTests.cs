@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using RabbitMQ.Client;
-using RabbitMQ.Client.Exceptions;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.MessagingQueue;
@@ -29,7 +28,7 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
     private readonly ILogger<WorkerIntegrationTests> _logger;
     private readonly IMessageConsumer _messageConsumer;
     private readonly MethodInfo _processMessageAsyncMethod;
-    private readonly RabbitMqTestPublisher _publisher;
+    private readonly IRabbitMqPublisher _publisher;
     private readonly RabbitMqContainer _rabbitMqContainer;
     private readonly IRateLimiterProviderFactory _rateLimiterProviderFactory;
     private readonly IStatsCollectorFactory _statsCollectorFactory;
@@ -51,7 +50,7 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
         services.AddSingleton<WorkerConfiguration>(_ => new WorkerConfiguration(configuration));
         services.AddSingleton<ILogger<SWorker>>(_ => _workerLogger);
         services.AddSingleton<ILogger<RabbitMqConsumer>>(_ => loggerFactory.CreateLogger<RabbitMqConsumer>());
-        services.AddSingleton<ILogger<RabbitMqTestPublisher>>(_ => loggerFactory.CreateLogger<RabbitMqTestPublisher>());
+        services.AddSingleton<ILogger<RabbitMqPublisher>>(_ => loggerFactory.CreateLogger<RabbitMqPublisher>());
 
         _statsCollectorFactory = Substitute.For<IStatsCollectorFactory>();
         services.AddSingleton<IStatsCollectorFactory>(_ => _statsCollectorFactory);
@@ -64,10 +63,7 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
 
         services.AddSingleton<RabbitMqConfiguration>(_ => new RabbitMqConfiguration(configuration));
         services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
-        services.AddSingleton<RabbitMqTestPublisher>(_ => new RabbitMqTestPublisher(
-            _rabbitMqContainer.GetConnectionString(),
-            "test-queue",
-            loggerFactory.CreateLogger<RabbitMqTestPublisher>()));
+        services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
         services.AddSingleton<SWorker>();
 
         IServiceProvider serviceProvider = services.BuildServiceProvider();
@@ -75,8 +71,8 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
         _worker = serviceProvider.GetService<SWorker>() ?? throw new InvalidOperationException("Failed to resolve SWorker from service provider.");
         _messageConsumer = serviceProvider.GetService<IMessageConsumer>() ??
                            throw new InvalidOperationException("Failed to resolve IMessageConsumer from service provider.");
-        _publisher = serviceProvider.GetService<RabbitMqTestPublisher>() ??
-                     throw new InvalidOperationException("Failed to resolve RabbitMqTestPublisher from service provider.");
+        _publisher = serviceProvider.GetService<IRabbitMqPublisher>() ??
+                     throw new InvalidOperationException("Failed to resolve RabbitMqPublisher from service provider.");
         _statsCollectorFactory = serviceProvider.GetService<IStatsCollectorFactory>() ??
                                  throw new InvalidOperationException("Failed to resolve IStatsCollectorFactory from service provider.");
         _distributedLockFactory = serviceProvider.GetService<IDistributedLockFactory>() ??
@@ -112,9 +108,6 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
     {
         string host = _rabbitMqContainer.Hostname;
         string port = _rabbitMqContainer.GetMappedPublicPort(5672).ToString();
-        string userName = "guest";
-        string password = "guest";
-        string queueName = "test-queue";
 
         string jsonConfig = $$"""
                               {
@@ -127,9 +120,9 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
                                   "RabbitMQ": {
                                       "Host": "{{host}}",
                                       "Port": "{{port}}",
-                                      "UserName": "{{userName}}",
-                                      "Password": "{{password}}",
-                                      "QueueName": "{{queueName}}"
+                                      "UserName": "guest",
+                                      "Password": "guest",
+                                      "QueueName": "test-queue"
                                   }
                               }
                               """;
@@ -259,37 +252,6 @@ public class WorkerIntegrationTests : IAsyncLifetime, IClassFixture<RabbitMqFixt
             Arg.Any<EventId>(),
             Arg.Is<object>(o => o.ToString()!.Contains("Invalid JSON format in message")),
             Arg.Is<JsonException>(e => e.Message.Contains("JSON deserialization for type 'StatsHubLoader.Domain.Entities.SellerTask' was missing")),
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    [Fact]
-    public async Task ProcessMessageAsync_RabbitMqConnectionFails_LogsError()
-    {
-        // Arrange
-        SellerTask task = new("Wildberries", "Orders", Guid.NewGuid(), "key123", null);
-        string message = JsonSerializer.Serialize(task);
-
-        ILogger<RabbitMqTestPublisher> publisherLogger = Substitute.For<ILogger<RabbitMqTestPublisher>>();
-        RabbitMqTestPublisher invalidPublisher = new(
-            "amqp://guest:guest@localhost:9999/", // Неверный порт
-            "test-queue",
-            publisherLogger);
-
-        // Act
-        await Assert.ThrowsAsync<BrokerUnreachableException>(() => invalidPublisher.PublishAsync(message));
-
-        // Assert
-        publisherLogger.Received(1).Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("Error publishing message to queue: test-queue")),
-            Arg.Is<BrokerUnreachableException>(ex => ex.Message.Contains("None of the specified endpoints were reachable")),
-            Arg.Any<Func<object, Exception?, string>>());
-        _workerLogger.DidNotReceive().Log(
-            Arg.Any<LogLevel>(),
-            Arg.Any<EventId>(),
-            Arg.Any<object>(),
-            Arg.Any<Exception>(),
             Arg.Any<Func<object, Exception?, string>>());
     }
 

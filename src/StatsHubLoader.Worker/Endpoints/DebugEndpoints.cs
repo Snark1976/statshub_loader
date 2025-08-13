@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.Http.WbClient;
+using StatsHubLoader.Infrastructure.MessagingQueue;
 
 namespace StatsHubLoader.Worker.Endpoints;
 
@@ -20,8 +21,7 @@ public static class DebugEndpoints
     public static void MapDebugEndpoints(this WebApplication app)
     {
         app.MapGet("/api/debug/sellerTask", async (
-                IStatsCollectorFactory collectorFactory,
-                IRateLimiterProviderFactory rateLimiterProviderFactory,
+                IRabbitMqPublisher  publisher,
                 string apiKey,
                 string marketplace = "Wildberries",
                 string taskType = "Base",
@@ -32,16 +32,10 @@ public static class DebugEndpoints
                 if (!Guid.TryParse(sellerId, out Guid parsedSellerId)) return Results.Problem("Invalid SellerId format.", statusCode: 400);
 
                 SellerTask sellerTask = new(marketplace, taskType, parsedSellerId, apiKey, metaData);
+                string message = JsonSerializer.Serialize(sellerTask);
+                await publisher.PublishAsync(message, cancellationToken);
 
-                IStatsCollector[] collectors = collectorFactory.CreateCollectors(sellerTask.Marketplace, sellerTask.TaskType);
-                if (collectors.Length == 0)
-                    return Results.Problem("No collectors found for the specified task.", statusCode: 400);
-
-                IRateLimiterProvider rateLimiter = rateLimiterProviderFactory.CreateProvider();
-
-                foreach (IStatsCollector collector in collectors) await collector.CollectAsync(sellerTask, rateLimiter, cancellationToken);
-
-                return Results.Ok("SellerTask completed successfully. ");
+                return Results.Ok("The SellerTask was successfully queued.");
             })
             .WithName("DebugSellerTask")
             .WithTags("Debug");
