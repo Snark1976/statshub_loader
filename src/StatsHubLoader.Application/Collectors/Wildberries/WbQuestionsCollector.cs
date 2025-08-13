@@ -9,7 +9,7 @@ using StatsHubLoader.Infrastructure.Http.WbClient;
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
 /// <summary>
-/// Collects question data from the Wildberries API, processes it, and saves it to the database.
+///     Collects question data from the Wildberries API, processes it, and saves it to the database.
 /// </summary>
 /// <param name="wbApiClient">The API client for interacting with Wildberries.</param>
 /// <param name="repository">The repository for database operations with question entities.</param>
@@ -20,14 +20,14 @@ public class WbQuestionsCollector(
     ILogger<WbQuestionsCollector> logger
 ) : WbCollectorBase(logger)
 {
-    private List<CardDto> _cards = null!;
-    private List<SubjectDto> _subjects = null!;
     private List<QuestionDto> _answeredQuestions = null!;
-    private List<QuestionDto> _unAnsweredQuestions = null!;
+    private List<CardDto> _cards = null!;
     private List<Question> _processedQuestions = null!;
+    private List<SubjectDto> _subjects = null!;
+    private List<QuestionDto> _unAnsweredQuestions = null!;
 
     /// <summary>
-    /// Fetches question-related data (cards, subjects, answered and unanswered questions) from the Wildberries API.
+    ///     Fetches question-related data (cards, subjects, answered and unanswered questions) from the Wildberries API.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="limiterProvider">The rate limiter provider to control API request frequency.</param>
@@ -43,15 +43,15 @@ public class WbQuestionsCollector(
             DateTime from = await GetDateFromAsync(authToken);
             _answeredQuestions = await wbApiClient.FetchQuestionsAsync(from, true, authToken, limiterProvider, cancellationToken);
             logger.LogInformation("Fetched {Count} answered questions.", _answeredQuestions.Count);
-        }, cancellationToken);   
-        
+        }, cancellationToken);
+
         Task unAnsweredQuestionsTask = Task.Run(async () =>
         {
             DateTime from = await GetDateFromAsync(authToken);
             _unAnsweredQuestions = await wbApiClient.FetchQuestionsAsync(from, false, authToken, limiterProvider, cancellationToken);
             logger.LogInformation("Fetched {Count} unanswered questions.", _unAnsweredQuestions.Count);
-        }, cancellationToken);     
-        
+        }, cancellationToken);
+
         Task cardsTask = Task.Run(async () =>
         {
             _cards = await wbApiClient.FetchCardsAsync(authToken, limiterProvider, cancellationToken);
@@ -68,14 +68,14 @@ public class WbQuestionsCollector(
     }
 
     /// <summary>
-    /// Processes fetched question data, combining it with card and subject information into question entities.
+    ///     Processes fetched question data, combining it with card and subject information into question entities.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     protected override Task ProcessDataAsync(WbAuthTokenInfo authToken, CancellationToken cancellationToken)
     {
-        FrozenDictionary<string, string> parentSubjects = 
+        FrozenDictionary<string, string> parentSubjects =
             _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
         FrozenDictionary<int, CardDto> cards =
             _cards.ToDictionary(k => k.NmId).ToFrozenDictionary();
@@ -86,7 +86,7 @@ public class WbQuestionsCollector(
                 if (!cards.TryGetValue(questionDto.ProductDetails.NmId, out CardDto? card))
                     return null;
 
-                return new Question()
+                return new Question
                 {
                     SellerId = authToken.SellerId,
                     SellerName = authToken.SellerName,
@@ -114,7 +114,7 @@ public class WbQuestionsCollector(
     }
 
     /// <summary>
-    /// Saves processed question entities to the database.
+    ///     Saves processed question entities to the database.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -141,7 +141,7 @@ public class WbQuestionsCollector(
     }
 
     /// <summary>
-    /// Retrieves the date of the most recent question for the seller to determine the starting point for fetching new questions.
+    ///     Retrieves the date of the most recent question for the seller to determine the starting point for fetching new questions.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <returns>A task that returns the date of the most recent question or one year ago if none exists.</returns>
@@ -149,7 +149,7 @@ public class WbQuestionsCollector(
     {
         Question pattern = new() { SellerId = authToken.SellerId };
         List<Question> questions = await repository.GetEntitiesAsync(
-            pattern: pattern,
+            pattern,
             orderByClause: "CreatedAt DESC",
             pageNumber: 1,
             pageSize: 1,

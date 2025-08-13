@@ -10,9 +10,9 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Infrastructure.DataBase;
 
 /// <summary>
-/// A generic repository implementation for performing database operations with ClickHouse.
+///     A generic repository implementation for performing database operations with ClickHouse.
 /// </summary>
-/// <typeparam name="T">The entity type that implements the <see cref="IDbModel"/> interface.</typeparam>
+/// <typeparam name="T">The entity type that implements the <see cref="IDbModel" /> interface.</typeparam>
 // ReSharper disable StaticMemberInGenericType
 public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuilderFactory queryBuilderFactory) : IRepository<T> where T : IDbModel
 {
@@ -22,24 +22,24 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     private static readonly string[] OrderByProperties;
 
     /// <summary>
-    /// Initializes static members of the <see cref="ClickHouseRepository{T}"/> class.
-    /// Reflection is performed only once, assuming no dynamic changes to IDbModel implementations.
+    ///     Initializes static members of the <see cref="ClickHouseRepository{T}" /> class.
+    ///     Reflection is performed only once, assuming no dynamic changes to IDbModel implementations.
     /// </summary>
     static ClickHouseRepository()
     {
         PropertyInfo[] modelProperties = typeof(T).GetProperties();
-        
+
         PropertyInfo[] orderByProperties = modelProperties.Where(p => Attribute.IsDefined(p, typeof(OrderByAttribute))).ToArray();
-        
+
         ColumnNames = modelProperties.Select(p => p.Name).ToArray();
-        
+
         Dictionary<Type, PropertyInfo[]> properties = new()
         {
             { typeof(T), modelProperties },
-            { typeof(OrderByAttribute), orderByProperties},
+            { typeof(OrderByAttribute), orderByProperties },
             { typeof(SelectKeyAttribute), modelProperties.Where(p => Attribute.IsDefined(p, typeof(SelectKeyAttribute))).ToArray() },
             { typeof(UpdateKeyAttribute), modelProperties.Where(p => Attribute.IsDefined(p, typeof(UpdateKeyAttribute))).ToArray() },
-            { typeof(DeleteKeyAttribute), modelProperties.Where(p => Attribute.IsDefined(p, typeof(DeleteKeyAttribute))).ToArray() },
+            { typeof(DeleteKeyAttribute), modelProperties.Where(p => Attribute.IsDefined(p, typeof(DeleteKeyAttribute))).ToArray() }
         };
         Properties = properties.ToFrozenDictionary();
 
@@ -50,7 +50,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     }
 
     /// <summary>
-    /// Performs a bulk insertion of entities into the ClickHouse database asynchronously.
+    ///     Performs a bulk insertion of entities into the ClickHouse database asynchronously.
     /// </summary>
     /// <param name="entities">The collection of entities to insert. Can be null or empty.</param>
     /// <param name="cancellationToken">The cancellation token to cancel the operation.</param>
@@ -79,43 +79,40 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     }
 
     /// <summary>
-    /// Updates an entity in the ClickHouse database asynchronously.
+    ///     Updates an entity in the ClickHouse database asynchronously.
     /// </summary>
     /// <param name="updatePattern">The update pattern to update.</param>
     /// <param name="whereClause">An optional custom WHERE clause to append to the query.</param>
     /// <param name="cancellationToken">The cancellation token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="updatePattern"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="updatePattern" /> is null.</exception>
     public async Task UpdateAsync(T updatePattern, string? whereClause = null, CancellationToken cancellationToken = default)
     {
         if (updatePattern == null) throw new ArgumentNullException(nameof(updatePattern));
-        
+
         IQueryBuilder builder = queryBuilderFactory
             .Create()
             .From(TableName)
             .Where(GetWhereItems(updatePattern, typeof(UpdateKeyAttribute)))
             .Update(GetUpdatableValues(updatePattern));
 
-        if (!string.IsNullOrWhiteSpace(whereClause))
-        {
-            builder.Where(whereClause);
-        }
-        
-        string sql = builder.Build(); 
-        
+        if (!string.IsNullOrWhiteSpace(whereClause)) builder.Where(whereClause);
+
+        string sql = builder.Build();
+
         await using ClickHouseCommand? command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Deletes an entity from the ClickHouse database asynchronously based on its key properties.
+    ///     Deletes an entity from the ClickHouse database asynchronously based on its key properties.
     /// </summary>
     /// <param name="deletePattern">The delete pattern to delete.</param>
     /// <param name="whereClause">An optional custom WHERE clause to append to the query.</param>
     /// <param name="cancellationToken">The cancellation token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="deletePattern"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="deletePattern" /> is null.</exception>
     public async Task DeleteAsync(T? deletePattern, string? whereClause = null, CancellationToken cancellationToken = default)
     {
         IQueryBuilder builder = queryBuilderFactory
@@ -126,20 +123,17 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
         if (deletePattern is not null)
             builder.Where(GetWhereItems(deletePattern, typeof(DeleteKeyAttribute)));
 
-        if (!string.IsNullOrWhiteSpace(whereClause))
-        {
-            builder.Where(whereClause);
-        }
-        
-        string sql = builder.Build(); 
-        
+        if (!string.IsNullOrWhiteSpace(whereClause)) builder.Where(whereClause);
+
+        string sql = builder.Build();
+
         await using ClickHouseCommand? command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
-    
+
     /// <summary>
-    /// Retrieves all entities of type T with pagination, optional pattern-based filtering, and custom WHERE clause.
+    ///     Retrieves all entities of type T with pagination, optional pattern-based filtering, and custom WHERE clause.
     /// </summary>
     /// <param name="pattern">An optional pattern entity to filter results based on SelectKey attributes.</param>
     /// <param name="whereClause">An optional custom WHERE clause to append to the query.</param>
@@ -165,18 +159,12 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
             .From(TableName)
             .Select(ColumnNames)
             // Используем пользовательскую сортировку, если указана, иначе стандартную
-            .OrderBy(orderByClause is null ? OrderByProperties: [orderByClause]) 
+            .OrderBy(orderByClause is null ? OrderByProperties : [orderByClause])
             .Paginate(pageNumber, pageSize);
 
-        if (pattern != null)
-        {
-            queryBuilder.Where(GetWhereItems(pattern, typeof(SelectKeyAttribute)));
-        }
+        if (pattern != null) queryBuilder.Where(GetWhereItems(pattern, typeof(SelectKeyAttribute)));
 
-        if (!string.IsNullOrWhiteSpace(whereClause))
-        {
-            queryBuilder.Where(whereClause);
-        }
+        if (!string.IsNullOrWhiteSpace(whereClause)) queryBuilder.Where(whereClause);
 
         string sql = queryBuilder.Build();
 
@@ -189,7 +177,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     }
 
     /// <summary>
-    /// Maps data from a DbDataReader to a list of entities asynchronously.
+    ///     Maps data from a DbDataReader to a list of entities asynchronously.
     /// </summary>
     /// <param name="reader">The DbDataReader containing the data.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
@@ -197,10 +185,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     private static async Task<List<T>> MapToEntitiesAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
         List<T> entities = [];
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            entities.Add(MapToEntity(reader));
-        }
+        while (await reader.ReadAsync(cancellationToken)) entities.Add(MapToEntity(reader));
         return entities;
     }
 
@@ -215,63 +200,114 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
 
         foreach (PropertyInfo prop in Properties[typeof(T)])
         {
-            if (!prop.CanWrite)
-            {
-                continue;
-            }
+            if (!prop.CanWrite) continue;
 
             int ordinal = reader.GetOrdinal(prop.Name);
             if (reader.IsDBNull(ordinal)) continue;
 
             object value = reader.GetValue(ordinal);
+            Type sourceType = value.GetType();
             Type targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
-            prop.SetValue(instance, Convert.ChangeType(value, targetType));
+            try
+            {
+                object? convertedValue = ConvertValue(value, sourceType, targetType);
+                prop.SetValue(instance, convertedValue);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to map column '{prop.Name}' from type {sourceType.Name} to {targetType.Name}.", ex);
+            }
         }
-        
+
         return instance;
     }
 
     /// <summary>
-    /// Retrieves a dictionary of updatable values from the entity, excluding key and order-by properties.
+    /// Converts a value from the source type to the target type with specific handling for known type pairs.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <param name="sourceType">The source type of the value.</param>
+    /// <param name="targetType">The target type to convert to.</param>
+    /// <returns>The converted value.</returns>
+    private static object? ConvertValue(object value, Type sourceType, Type targetType)
+    {
+        // Handle same type or compatible types directly
+        if (sourceType == targetType || targetType.IsAssignableFrom(sourceType))
+            return value;
+
+        // Handle DateOnly from DateTime
+        if (targetType == typeof(DateOnly) && sourceType == typeof(DateTime))
+            return DateOnly.FromDateTime((DateTime)value);
+
+        // Handle nullable types
+        if (Nullable.GetUnderlyingType(targetType) is { } underlyingType)
+        {
+            return value == DBNull.Value ? null : ConvertValue(value, sourceType, underlyingType);
+        }
+
+        // Fallback to standard conversion
+        try
+        {
+            return Convert.ChangeType(value, targetType);
+        }
+        catch (InvalidCastException ex)
+        {
+            throw new InvalidCastException(
+                $"Cannot convert value of type {sourceType.Name} to {targetType.Name}.", ex);
+        }
+    }
+
+    /// <summary>
+    ///     Retrieves a dictionary of updatable values from the entity, excluding key and order-by properties.
     /// </summary>
     /// <param name="entity">The entity to extract values from.</param>
     /// <returns>A dictionary of column names and their values, excluding key and order-by fields.</returns>
-    private static Dictionary<string, object> GetUpdatableValues(T entity) => Properties[typeof(T)]
-        .Except(Properties[typeof(UpdateKeyAttribute)])
-        .Except(Properties[typeof(OrderByAttribute)])
-        .ToDictionary(
-            prop => prop.Name,
-            prop => prop.GetValue(entity) ?? DBNull.Value
-        );
+    private static Dictionary<string, object> GetUpdatableValues(T entity)
+    {
+        return Properties[typeof(T)]
+            .Except(Properties[typeof(UpdateKeyAttribute)])
+            .Except(Properties[typeof(OrderByAttribute)])
+            .ToDictionary(
+                prop => prop.Name,
+                prop => prop.GetValue(entity) ?? DBNull.Value
+            );
+    }
 
     /// <summary>
-    /// Builds the WHERE clause conditions based on the specified key attribute type.
+    ///     Builds the WHERE clause conditions based on the specified key attribute type.
     /// </summary>
     /// <param name="pattern">The pattern to extract key values from.</param>
     /// <param name="attributeType">The type of attribute to filter properties (e.g., UpdateKeyAttribute or DeleteKeyAttribute).</param>
     /// <returns>A list of tuples containing the condition string and its parameters.</returns>
-    private static List<(string, object[])> GetWhereItems(T pattern, Type attributeType) => Properties[attributeType]
-        .Select(prop => ( 
-            $"{prop.Name} {GetOperatorString(prop.GetCustomAttribute(attributeType) as ComparisonAttributeBase)} {{0}}",
-            new[] {prop.GetValue(pattern) ?? DBNull.Value}))
-        .ToList();
+    private static List<(string, object[])> GetWhereItems(T pattern, Type attributeType)
+    {
+        return Properties[attributeType]
+            .Select(prop => (
+                $"{prop.Name} {GetOperatorString(prop.GetCustomAttribute(attributeType) as ComparisonAttributeBase)} {{0}}",
+                new[] { prop.GetValue(pattern) ?? DBNull.Value }))
+            .ToList();
+    }
 
     /// <summary>
-    /// Converts a <see cref="ComparisonOperator"/> enum value to its corresponding SQL operator string.
+    ///     Converts a <see cref="ComparisonOperator" /> enum value to its corresponding SQL operator string.
     /// </summary>
     /// <param name="attribute">The comparison attribute base for operator extraction.</param>
     /// <returns>The SQL operator string or '=' if the operator is null.</returns>
     /// <exception cref="InvalidOperationException">Thrown when an unsupported operator is provided.</exception>
-    private static string GetOperatorString(ComparisonAttributeBase? attribute) => attribute?.Operator switch
+    private static string GetOperatorString(ComparisonAttributeBase? attribute)
     {
-        null => "=",
-        ComparisonOperator.Equal => "=",
-        ComparisonOperator.Less => "<",
-        ComparisonOperator.More => ">",
-        ComparisonOperator.NotEqual => "!=",
-        ComparisonOperator.LessOrEqual => "<=",
-        ComparisonOperator.MoreOrEqual => ">=",
-        _ => throw new InvalidOperationException($"Unsupported operator: {attribute.Operator}")
-    };
+        return attribute?.Operator switch
+        {
+            null => "=",
+            ComparisonOperator.Equal => "=",
+            ComparisonOperator.Less => "<",
+            ComparisonOperator.More => ">",
+            ComparisonOperator.NotEqual => "!=",
+            ComparisonOperator.LessOrEqual => "<=",
+            ComparisonOperator.MoreOrEqual => ">=",
+            _ => throw new InvalidOperationException($"Unsupported operator: {attribute.Operator}")
+        };
+    }
 }

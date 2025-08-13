@@ -1,12 +1,12 @@
 namespace StatsHubLoader.Domain.Exceptions;
 
 /// <summary>
-/// Exception thrown when the HTTP client fails to get a response after maximum retry attempts.
+///     Exception thrown when the HTTP client fails to get a response after maximum retry attempts.
 /// </summary>
 public class MarketplaceApiClientFallbackException : Exception
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="MarketplaceApiClientFallbackException"/> class.
+    ///     Initializes a new instance of the <see cref="MarketplaceApiClientFallbackException" /> class.
     /// </summary>
     /// <param name="message">The error message.</param>
     /// <param name="response">The HTTP response message, if available.</param>
@@ -17,7 +17,7 @@ public class MarketplaceApiClientFallbackException : Exception
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="MarketplaceApiClientFallbackException"/> class.
+    ///     Initializes a new instance of the <see cref="MarketplaceApiClientFallbackException" /> class.
     /// </summary>
     /// <param name="message">The error message.</param>
     /// <param name="innerException">The inner exception.</param>
@@ -29,7 +29,7 @@ public class MarketplaceApiClientFallbackException : Exception
     }
 
     /// <summary>
-    /// Gets the HTTP response message associated with the exception, if available.
+    ///     Gets the HTTP response message associated with the exception, if available.
     /// </summary>
     public HttpResponseMessage? Response { get; }
 }

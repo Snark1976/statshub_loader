@@ -9,7 +9,7 @@ using StatsHubLoader.Infrastructure.Http.WbClient;
 namespace StatsHubLoader.Application.Collectors.Wildberries;
 
 /// <summary>
-/// Collects feedback data from the Wildberries API, processes it, and saves it to the database.
+///     Collects feedback data from the Wildberries API, processes it, and saves it to the database.
 /// </summary>
 /// <param name="wbApiClient">The API client for interacting with Wildberries.</param>
 /// <param name="repository">The repository for database operations with feedback entities.</param>
@@ -20,14 +20,14 @@ public class WbFeedbacksCollector(
     ILogger<WbFeedbacksCollector> logger
 ) : WbCollectorBase(logger)
 {
-    private List<CardDto> _cards = null!;
-    private List<SubjectDto> _subjects = null!;
     private List<FeedbackDto> _answeredFeedbacks = null!;
-    private List<FeedbackDto> _unAnsweredFeedbacks = null!;
+    private List<CardDto> _cards = null!;
     private List<Feedback> _processedFeedbacks = null!;
+    private List<SubjectDto> _subjects = null!;
+    private List<FeedbackDto> _unAnsweredFeedbacks = null!;
 
     /// <summary>
-    /// Fetches feedback-related data (cards, subjects, answered and unanswered feedbacks) from the Wildberries API.
+    ///     Fetches feedback-related data (cards, subjects, answered and unanswered feedbacks) from the Wildberries API.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="limiterProvider">The rate limiter provider to control API request frequency.</param>
@@ -43,15 +43,15 @@ public class WbFeedbacksCollector(
             DateTime from = await GetDateFromAsync(authToken);
             _answeredFeedbacks = await wbApiClient.FetchFeedbacksAsync(from, true, authToken, limiterProvider, cancellationToken);
             logger.LogInformation("Fetched {Count} answered feedbacks.", _answeredFeedbacks.Count);
-        }, cancellationToken);   
-        
+        }, cancellationToken);
+
         Task unAnsweredFeedbacksTask = Task.Run(async () =>
         {
             DateTime from = await GetDateFromAsync(authToken);
             _unAnsweredFeedbacks = await wbApiClient.FetchFeedbacksAsync(from, false, authToken, limiterProvider, cancellationToken);
             logger.LogInformation("Fetched {Count} unanswered feedbacks.", _unAnsweredFeedbacks.Count);
-        }, cancellationToken);     
-        
+        }, cancellationToken);
+
         Task cardsTask = Task.Run(async () =>
         {
             _cards = await wbApiClient.FetchCardsAsync(authToken, limiterProvider, cancellationToken);
@@ -68,14 +68,14 @@ public class WbFeedbacksCollector(
     }
 
     /// <summary>
-    /// Processes fetched feedback data, combining it with card and subject information into feedback entities.
+    ///     Processes fetched feedback data, combining it with card and subject information into feedback entities.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     protected override Task ProcessDataAsync(WbAuthTokenInfo authToken, CancellationToken cancellationToken)
     {
-        FrozenDictionary<string, string> parentSubjects = 
+        FrozenDictionary<string, string> parentSubjects =
             _subjects.ToDictionary(k => k.SubjectName, v => v.ParentName).ToFrozenDictionary();
         FrozenDictionary<int, CardDto> cards =
             _cards.ToDictionary(k => k.NmId).ToFrozenDictionary();
@@ -86,7 +86,7 @@ public class WbFeedbacksCollector(
                 if (!cards.TryGetValue(feedbackDto.ProductDetails.NmId, out CardDto? card))
                     return null;
 
-                return new Feedback()
+                return new Feedback
                 {
                     SellerId = authToken.SellerId,
                     SellerName = authToken.SellerName,
@@ -119,7 +119,7 @@ public class WbFeedbacksCollector(
     }
 
     /// <summary>
-    /// Saves processed feedback entities to the database.
+    ///     Saves processed feedback entities to the database.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -146,7 +146,7 @@ public class WbFeedbacksCollector(
     }
 
     /// <summary>
-    /// Retrieves the date of the most recent feedback for the seller to determine the starting point for fetching new feedbacks.
+    ///     Retrieves the date of the most recent feedback for the seller to determine the starting point for fetching new feedbacks.
     /// </summary>
     /// <param name="authToken">The authentication token information for the seller.</param>
     /// <returns>A task that returns the date of the most recent feedback or one year ago if none exists.</returns>
@@ -154,7 +154,7 @@ public class WbFeedbacksCollector(
     {
         Feedback pattern = new() { SellerId = authToken.SellerId };
         List<Feedback> feedbacks = await repository.GetEntitiesAsync(
-            pattern: pattern,
+            pattern,
             orderByClause: "CreatedAt DESC",
             pageNumber: 1,
             pageSize: 1,

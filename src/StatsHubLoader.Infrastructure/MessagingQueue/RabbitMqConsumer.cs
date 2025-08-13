@@ -7,19 +7,20 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Infrastructure.MessagingQueue;
 
 /// <summary>
-/// Consumes messages from a MessagingQueue queue asynchronously.
+///     Consumes messages from a MessagingQueue queue asynchronously.
 /// </summary>
 public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqConsumer> logger) : IMessageConsumer
 {
-    private IConnection? _connection;
-    private IChannel? _channel;
-    private readonly string _queueName = config.QueueName ?? throw new ArgumentNullException(nameof(config.QueueName));
-    private readonly IConnectionFactory _connectionFactory = 
+    private readonly IConnectionFactory _connectionFactory =
         config.CreateConnectionFactory() ?? throw new ArgumentNullException(nameof(config.CreateConnectionFactory));
+
+    private readonly string _queueName = config.QueueName ?? throw new ArgumentNullException(nameof(config.QueueName));
+    private IChannel? _channel;
+    private IConnection? _connection;
     private bool _disposed;
 
     /// <summary>
-    /// Starts consuming messages from the configured MessagingQueue queue.
+    ///     Starts consuming messages from the configured MessagingQueue queue.
     /// </summary>
     /// <param name="messageHandler">The handler to process incoming messages.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -37,16 +38,15 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
             (_connection, _channel) = await WaitForConnectionWithRetryAsync(cancellationToken);
 
             await _channel.QueueDeclareAsync(
-                queue: _queueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
+                _queueName,
+                true,
+                false,
+                false,
                 cancellationToken: cancellationToken
             );
 
             // Set QoS to limit prefetch to 1 message per consumer
-            await _channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken);
+            await _channel.BasicQosAsync(0, 1, false, cancellationToken);
 
             // Configure async consumer
             AsyncEventingBasicConsumer consumer = new(_channel);
@@ -58,17 +58,17 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
                     string message = Encoding.UTF8.GetString(body);
                     logger.LogInformation("Received message from queue {QueueName}: {Message}", _queueName, message);
                     await messageHandler(message);
-                    await _channel.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: cancellationToken);
+                    await _channel.BasicAckAsync(ea.DeliveryTag, false, cancellationToken);
                 }
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Error processing message from queue: {QueueName}", _queueName);
-                    await _channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: cancellationToken);
+                    await _channel.BasicNackAsync(ea.DeliveryTag, false, true, cancellationToken);
                 }
             };
 
             // Start consuming
-            await _channel.BasicConsumeAsync(queue: _queueName, autoAck: false, consumer: consumer, cancellationToken: cancellationToken);
+            await _channel.BasicConsumeAsync(_queueName, false, consumer, cancellationToken);
             logger.LogInformation("Started consuming messages from queue: {QueueName}", _queueName);
 
             // Keep consumer running until cancellation
@@ -86,7 +86,7 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
     }
 
     /// <summary>
-    /// Disposes of MessagingQueue connection and channel resources asynchronously.
+    ///     Disposes of MessagingQueue connection and channel resources asynchronously.
     /// </summary>
     /// <returns>A ValueTask representing the asynchronous operation.</returns>
     public async ValueTask DisposeAsync()
@@ -124,7 +124,7 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
     }
 
     /// <summary>
-    /// Disposes of MessagingQueue connection and channel resources synchronously.
+    ///     Disposes of MessagingQueue connection and channel resources synchronously.
     /// </summary>
     public void Dispose()
     {
@@ -140,13 +140,12 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
             logger.LogError(ex, "Error during synchronous disposal for queue: {QueueName}", _queueName);
         }
     }
-    
+
     private async Task<(IConnection connection, IChannel channel)> WaitForConnectionWithRetryAsync(CancellationToken cancellationToken = default)
     {
         const int maxRetries = 5;
         const int baseDelaySeconds = 2;
         for (int attempt = 1; attempt <= maxRetries; attempt++)
-        {
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -160,12 +159,10 @@ public class RabbitMqConsumer(RabbitMqConfiguration config, ILogger<RabbitMqCons
             }
             catch (Exception ex) when (attempt < maxRetries)
             {
-                logger.LogWarning(ex, "Attempt {Attempt}/{MaxAttempts} to connect to RabbitMQ failed. Retrying in {Delay}s...", 
+                logger.LogWarning(ex, "Attempt {Attempt}/{MaxAttempts} to connect to RabbitMQ failed. Retrying in {Delay}s...",
                     attempt, maxRetries, baseDelaySeconds);
             }
-        }
 
         throw new InvalidOperationException($"Unable to connect to RabbitMQ after {maxRetries} attempts.");
     }
-
 }

@@ -3,7 +3,7 @@ using System.Threading.RateLimiting;
 namespace StatsHubLoader.Infrastructure.Http;
 
 /// <summary>
-/// Extension methods for managing HTTP request options for caching, status codes, and rate limiting.
+///     Extension methods for managing HTTP request options for caching, status codes, and rate limiting.
 /// </summary>
 public static class HttpRequestOptionsExtensions
 {
@@ -13,7 +13,7 @@ public static class HttpRequestOptionsExtensions
     private const string RateLimiterOption = "RateLimiter";
 
     /// <summary>
-    /// Adds options to the HTTP request message for caching, status codes, and rate limiting.
+    ///     Adds options to the HTTP request message for caching, status codes, and rate limiting.
     /// </summary>
     /// <param name="request">The HTTP request message.</param>
     /// <param name="rateLimiter">The rate limiter for the request (required).</param>
@@ -31,18 +31,9 @@ public static class HttpRequestOptionsExtensions
         ArgumentNullException.ThrowIfNull(rateLimiter, nameof(rateLimiter));
 
         request.Options.Set(new HttpRequestOptionsKey<TokenBucketRateLimiter>(RateLimiterOption), rateLimiter);
-        if (cacheKey != null)
-        {
-            request.Options.Set(new HttpRequestOptionsKey<string>(CacheKeyOption), cacheKey);
-        }
-        if (cacheTtlSeconds.HasValue)
-        {
-            request.Options.Set(new HttpRequestOptionsKey<int>(CacheTtlOption), cacheTtlSeconds.Value);
-        }
-        if (successStatusCodes != null)
-        {
-            request.Options.Set(new HttpRequestOptionsKey<int[]>(SuccessStatusCodesKey), successStatusCodes);
-        }
+        if (cacheKey != null) request.Options.Set(new HttpRequestOptionsKey<string>(CacheKeyOption), cacheKey);
+        if (cacheTtlSeconds.HasValue) request.Options.Set(new HttpRequestOptionsKey<int>(CacheTtlOption), cacheTtlSeconds.Value);
+        if (successStatusCodes != null) request.Options.Set(new HttpRequestOptionsKey<int[]>(SuccessStatusCodesKey), successStatusCodes);
         return request;
     }
 
@@ -69,13 +60,11 @@ public static class HttpRequestOptionsExtensions
 
     public static TokenBucketRateLimiter GetRateLimiter(this HttpRequestMessage request)
     {
-        if (!request.Options.TryGetValue(new HttpRequestOptionsKey<TokenBucketRateLimiter>(RateLimiterOption), out TokenBucketRateLimiter? rateLimiter))
-        {
-            throw new InvalidOperationException("Rate limiter must be set for the request.");
-        }
+        if (!request.Options.TryGetValue(new HttpRequestOptionsKey<TokenBucketRateLimiter>(RateLimiterOption),
+                out TokenBucketRateLimiter? rateLimiter)) throw new InvalidOperationException("Rate limiter must be set for the request.");
         return rateLimiter;
     }
-    
+
     public static string GetRequestKey(this HttpRequestMessage request)
     {
         return $"{request.Method}:{request.RequestUri?.AbsolutePath ?? "null"}";

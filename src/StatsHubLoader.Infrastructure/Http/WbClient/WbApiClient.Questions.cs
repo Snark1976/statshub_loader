@@ -23,10 +23,10 @@ public partial class WbApiClient
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("feedbacks");
 
         return await FetchQuestionsAsync(
-            from: from,
-            to: DateTime.UtcNow,
-            isAnswered: isAnswered,
-            authToken: authToken,
+            from,
+            DateTime.UtcNow,
+            isAnswered,
+            authToken,
             rateLimiter,
             cancellationToken);
     }
@@ -50,15 +50,15 @@ public partial class WbApiClient
             TimeSpan duration = currentTo - currentFrom;
 
             HttpRequestMessage request = MakeQuestionsRequest(
-                authToken: authToken,
-                rateLimiter: rateLimiter,
-                isAnswered: isAnswered,
-                dateFrom: currentFrom,
-                dateTo: currentTo);
+                authToken,
+                rateLimiter,
+                isAnswered,
+                currentFrom,
+                currentTo);
 
             HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
             QuestionsDto questionsRoot = await response.Content.ReadFromJsonAsync<QuestionsDto>(cancellationToken)
-                ?? throw new InvalidOperationException("Failed to deserialize questions response");
+                                         ?? throw new InvalidOperationException("Failed to deserialize questions response");
 
             if (questionsRoot.DataDto.Questions.Count < 10000 || duration < TimeSpan.FromSeconds(1))
             {

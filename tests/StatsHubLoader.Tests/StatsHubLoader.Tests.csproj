@@ -1,35 +1,35 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsTestProject>true</IsTestProject>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.3">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Xunit.Extensions.Logging" Version="1.1.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="NSubstitute" Version="5.3.0" />
-    <PackageReference Include="FluentAssertions" Version="8.5.0" />
-    <PackageReference Include="Testcontainers" Version="4.6.0" />
-    <PackageReference Include="Testcontainers.ClickHouse" Version="4.6.0" />
-    <PackageReference Include="Testcontainers.RabbitMq" Version="4.6.0" />
-    <PackageReference Include="Testcontainers.Redis" Version="4.6.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.7" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.7" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.3">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Xunit.Extensions.Logging" Version="1.1.0"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
+        <PackageReference Include="NSubstitute" Version="5.3.0"/>
+        <PackageReference Include="FluentAssertions" Version="8.5.0"/>
+        <PackageReference Include="Testcontainers" Version="4.6.0"/>
+        <PackageReference Include="Testcontainers.ClickHouse" Version="4.6.0"/>
+        <PackageReference Include="Testcontainers.RabbitMq" Version="4.6.0"/>
+        <PackageReference Include="Testcontainers.Redis" Version="4.6.0"/>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.7"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.7"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\StatsHubLoader.Application\StatsHubLoader.Application.csproj" />
-    <ProjectReference Include="..\..\src\StatsHubLoader.Domain\StatsHubLoader.Domain.csproj" />
-    <ProjectReference Include="..\..\src\StatsHubLoader.Infrastructure\StatsHubLoader.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\StatsHubLoader.Worker\StatsHubLoader.Worker.csproj" />
-  </ItemGroup>
-  
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\StatsHubLoader.Application\StatsHubLoader.Application.csproj"/>
+        <ProjectReference Include="..\..\src\StatsHubLoader.Domain\StatsHubLoader.Domain.csproj"/>
+        <ProjectReference Include="..\..\src\StatsHubLoader.Infrastructure\StatsHubLoader.Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\src\StatsHubLoader.Worker\StatsHubLoader.Worker.csproj"/>
+    </ItemGroup>
+
 </Project>

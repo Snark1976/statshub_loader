@@ -1,7 +1,7 @@
+using System.Threading.RateLimiting;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using StatsHubLoader.Infrastructure.Http;
-using System.Threading.RateLimiting;
 using Xunit;
 
 namespace StatsHubLoader.Tests.UnitTests.CustomHttpClient;

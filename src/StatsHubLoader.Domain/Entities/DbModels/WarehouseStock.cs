@@ -6,8 +6,8 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Domain.Entities.DbModels;
 
 /// <summary>
-/// Represents stock data for a seller's warehouse, mapped to a database table.
-/// Uses attributes from StatsHubLoader.Domain for schema definition.
+///     Represents stock data for a seller's warehouse, mapped to a database table.
+///     Uses attributes from StatsHubLoader.Domain for schema definition.
 /// </summary>
 [PublicAPI]
 public record WarehouseStock : IDbModel
@@ -18,8 +18,7 @@ public record WarehouseStock : IDbModel
 
     public string SellerName { get; init; } = string.Empty; // Seller name (Stock.sellerName)
 
-    [OrderBy(2)]
-    public int NmId { get; init; } // Article ID (NmId.nmId)
+    [OrderBy(2)] public int NmId { get; init; } // Article ID (NmId.nmId)
 
     public string Warehouse { get; init; } = string.Empty; // Warehouse name (Stock.warehouseName_id)
 

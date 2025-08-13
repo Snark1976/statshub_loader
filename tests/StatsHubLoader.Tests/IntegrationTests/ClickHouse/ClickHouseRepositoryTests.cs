@@ -13,14 +13,14 @@ namespace StatsHubLoader.Tests.IntegrationTests.ClickHouse;
 public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisposable
 {
     private readonly ClickHouseConnection _connection;
-    private readonly ClickHouseRepository<TestEntity> _repository;
     private readonly ClickHouseMigrationService<TestEntity> _migrationService;
+    private readonly ClickHouseRepository<TestEntity> _repository;
 
     public ClickHouseRepositoryTests(ClickHouseFixture clickHouseFixture)
     {
         ClickHouseContainer clickHouseContainer = clickHouseFixture.Container;
 
-        string connectionString = 
+        string connectionString =
             $"Host={clickHouseContainer.Hostname};Port={clickHouseContainer.GetMappedPublicPort(8123)};Username=default;Password=default;";
 
         _connection = new ClickHouseConnection(connectionString);
@@ -31,17 +31,17 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         ApplyMigrations().GetAwaiter().GetResult();
     }
 
-    private async Task ApplyMigrations()
-    {
-        await _migrationService.ApplyAllMigrationsAsync();
-    }
-
     public void Dispose()
     {
         DropTestTable().GetAwaiter().GetResult();
         _connection.Close();
         _connection.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private async Task ApplyMigrations()
+    {
+        await _migrationService.ApplyAllMigrationsAsync();
     }
 
     private async Task DropTestTable()
@@ -68,7 +68,6 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         await using DbDataReader reader = await cmd.ExecuteReaderAsync();
         List<TestEntity> entities = [];
         while (await reader.ReadAsync())
-        {
             entities.Add(new TestEntity
             {
                 SellerId = reader.GetGuid(0),
@@ -77,7 +76,6 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
                 LastChangeDate = reader.GetDateTime(3),
                 Date = reader.GetDateTime(4)
             });
-        }
         return entities;
     }
 
@@ -87,7 +85,8 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         // Arrange
         int initialCount = GetTableRowCount();
         DateTime now = DateTime.UtcNow;
-        List<TestEntity> entities = [
+        List<TestEntity> entities =
+        [
             new() { SellerId = Guid.NewGuid(), NmId = 2, Price = 100.50m, LastChangeDate = now, Date = now },
             new() { SellerId = Guid.NewGuid(), NmId = 3, Price = 200.75m, LastChangeDate = now, Date = now },
             new() { SellerId = Guid.NewGuid(), NmId = 4, Price = 300.25m, LastChangeDate = now, Date = now }
@@ -181,7 +180,7 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         TestEntity entity2 = new() { SellerId = Guid.NewGuid(), NmId = 12, Price = 200.00m, LastChangeDate = now, Date = now };
         await _repository.AddRangeAsync([entity1, entity2], CancellationToken.None);
 
-        TestEntity updatePattern = new() { NmId = 12, Price = 300.00m, LastChangeDate = now,  Date = now };
+        TestEntity updatePattern = new() { NmId = 12, Price = 300.00m, LastChangeDate = now, Date = now };
         const string whereClause = "Price < 150";
 
         // Act
@@ -281,7 +280,7 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _repository.DeleteAsync(null!, cancellationToken: CancellationToken.None));
     }
-        
+
     [Fact]
     public async Task AddRangeAsync_WithDuplicateKeys_ShouldAddDuplicates()
     {
@@ -321,7 +320,7 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         Assert.Contains(results, e => e.Price == 100);
         Assert.Contains(results, e => e.Price == 200);
     }
-        
+
     [Fact]
     public async Task UpdateAsync_ShouldPreserveUnchangedFields()
     {
@@ -365,7 +364,8 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
     {
         // Arrange
         DateTime now = DateTime.UtcNow;
-        List<TestEntity> entities = [
+        List<TestEntity> entities =
+        [
             new() { SellerId = Guid.NewGuid(), NmId = 301, Price = 1, LastChangeDate = now, Date = now },
             new() { SellerId = Guid.NewGuid(), NmId = 302, Price = 2, LastChangeDate = now, Date = now }
         ];
@@ -374,7 +374,7 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
         int countBefore = GetTableRowCount();
 
         // Act
-        await _repository.DeleteAsync(null, "NmId > 300", cancellationToken: CancellationToken.None);
+        await _repository.DeleteAsync(null, "NmId > 300", CancellationToken.None);
         await Task.Delay(200);
         int countAfter = GetTableRowCount();
 
@@ -421,7 +421,7 @@ public class ClickHouseRepositoryTests : IClassFixture<ClickHouseFixture>, IDisp
 
         // Assert
         Assert.Equal(2, results.Count);
-        Assert.All(results, e => Assert.InRange( e.NmId, 17, 18));
+        Assert.All(results, e => Assert.InRange(e.NmId, 17, 18));
     }
 
     [Fact]

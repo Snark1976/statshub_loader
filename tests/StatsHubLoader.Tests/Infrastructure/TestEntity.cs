@@ -5,19 +5,19 @@ using StatsHubLoader.Domain.Enums;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-/// Represents a test database model for ClickHouse migration tests.
+///     Represents a test database model for ClickHouse migration tests.
 /// </summary>
 [PublicAPI]
 [PartitionBy("toYYYYMM(Date)")]
 public record TestEntity : ITestDbModel
 {
     /// <summary>
-    /// Gets or initializes the seller identifier.
+    ///     Gets or initializes the seller identifier.
     /// </summary>
     public Guid SellerId { get; init; }
 
     /// <summary>
-    /// Gets or initializes the product identifier.
+    ///     Gets or initializes the product identifier.
     /// </summary>
     [SelectKey(ComparisonOperator.LessOrEqual)]
     [UpdateKey(ComparisonOperator.LessOrEqual)]
@@ -26,18 +26,18 @@ public record TestEntity : ITestDbModel
     public int NmId { get; init; }
 
     /// <summary>
-    /// Gets or initializes the price of the product.
+    ///     Gets or initializes the price of the product.
     /// </summary>
     [ClickHouseColumn("Decimal(18, 2)")]
     public decimal Price { get; init; }
 
     /// <summary>
-    /// Gets or initializes the last change date.
+    ///     Gets or initializes the last change date.
     /// </summary>
     public DateTime LastChangeDate { get; init; }
 
     /// <summary>
-    /// Gets or initializes the date for ordering.
+    ///     Gets or initializes the date for ordering.
     /// </summary>
     [UpdateKey(ComparisonOperator.Equal)]
     [OrderBy(1)]

@@ -9,18 +9,18 @@ using StatsHubLoader.Domain.Exceptions;
 namespace StatsHubLoader.Infrastructure.Http;
 
 /// <summary>
-/// Factory for configuring resilience pipelines for HTTP requests.
+///     Factory for configuring resilience pipelines for HTTP requests.
 /// </summary>
 [SuppressMessage("ReSharper", "ConditionalAccessQualifierIsNonNullableAccordingToAPIContract")]
-public class 
+public class
     ResiliencePipelineFactory(
-    CustomHttpHandlerConfiguration config,
-    ILogger<ResiliencePipelineFactory> logger)
+        CustomHttpHandlerConfiguration config,
+        ILogger<ResiliencePipelineFactory> logger)
 {
     private static readonly ResiliencePropertyKey<int> AttemptNumberKey = new("AttemptNumber");
 
     /// <summary>
-    /// Configures a resilience pipeline with retry and fallback strategies.
+    ///     Configures a resilience pipeline with retry and fallback strategies.
     /// </summary>
     /// <param name="builder">The resilience pipeline builder.</param>
     public void ConfigurePipeline(ResiliencePipelineBuilder<HttpResponseMessage> builder)
@@ -57,13 +57,10 @@ public class
             {
                 string reason = args.Outcome.Exception?.Message ?? args.Outcome.Result?.StatusCode.ToString() ?? "Unknown";
                 int attemptNumber = args.Context.Properties.TryGetValue(AttemptNumberKey, out int attempts) ? attempts : 1;
-                if (attemptNumber < config.MaxRetryAttemptsForRequest)
-                {
-                    return ValueTask.FromResult(args.Outcome);
-                }
+                if (attemptNumber < config.MaxRetryAttemptsForRequest) return ValueTask.FromResult(args.Outcome);
                 logger.LogWarning("Fallback triggered after {Attempts} attempts due to {Reason}", attemptNumber, reason);
                 throw new MarketplaceApiClientFallbackException(
-                    $"Failed to get successful response after {config.MaxRetryAttemptsForRequest} retries: {reason}", 
+                    $"Failed to get successful response after {config.MaxRetryAttemptsForRequest} retries: {reason}",
                     args.Outcome.Exception, args.Outcome.Result);
             }
         });

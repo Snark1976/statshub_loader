@@ -1,15 +1,15 @@
 namespace StatsHubLoader.Domain.Interfaces;
 
 /// <summary>
-/// Defines a factory for creating distributed lock instances.
+///     Defines a factory for creating distributed lock instances.
 /// </summary>
 public interface IDistributedLockFactory
 {
     /// <summary>
-    /// Creates a distributed lock instance for the specified lock key.
+    ///     Creates a distributed lock instance for the specified lock key.
     /// </summary>
     /// <param name="lockKey">The key identifying the lock.</param>
     /// <param name="lockTimeout">The duration for which the lock is extended.</param>
-    /// <returns>An instance of <see cref="IDistributedLock"/>.</returns>
+    /// <returns>An instance of <see cref="IDistributedLock" />.</returns>
     public IDistributedLock CreateLock(string lockKey, TimeSpan lockTimeout);
 }

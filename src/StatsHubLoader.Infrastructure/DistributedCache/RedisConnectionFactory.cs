@@ -5,8 +5,8 @@ namespace StatsHubLoader.Infrastructure.DistributedCache;
 
 public class RedisConnectionFactory : IDisposable
 {
-    private ConnectionMultiplexer? _connection;
     private readonly string _connectionString;
+    private ConnectionMultiplexer? _connection;
     private bool _disposed;
 
     public RedisConnectionFactory(IConfiguration configuration)
@@ -15,6 +15,26 @@ public class RedisConnectionFactory : IDisposable
         if (string.IsNullOrEmpty(connectionString))
             throw new InvalidOperationException("Redis connection string is missing.");
         _connectionString = connectionString;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        if (_connection == null) return;
+
+        try
+        {
+            _connection.Close();
+            _connection.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during synchronous disposal: {ex.Message}");
+        }
     }
 
     public IConnectionMultiplexer GetConnection(CancellationToken cancellationToken = default)
@@ -29,25 +49,5 @@ public class RedisConnectionFactory : IDisposable
             throw new InvalidOperationException("Failed to create DistributedCache connection.");
 
         return _connection;
-    }
-
-    public void Dispose()
-    {
-        if (_disposed)
-            return;
-        
-        _disposed = true;
-        
-        if (_connection == null) return;
-        
-        try
-        {
-            _connection.Close();
-            _connection.Dispose();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during synchronous disposal: {ex.Message}");
-        }
     }
 }

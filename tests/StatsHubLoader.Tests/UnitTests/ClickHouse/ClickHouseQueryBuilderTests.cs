@@ -14,8 +14,8 @@ public class ClickHouseQueryBuilderTests
             .From("Products")
             .Update(new Dictionary<string, object>
             {
-                {"Name", "Test Product"},
-                {"Price", 19.99m}
+                { "Name", "Test Product" },
+                { "Price", 19.99m }
             })
             .Where("Id = {0}", 1);
 
@@ -34,8 +34,8 @@ public class ClickHouseQueryBuilderTests
             .From("Users")
             .Update(new Dictionary<string, object>
             {
-                {"Name", null!},
-                {"Age", 30}
+                { "Name", null! },
+                { "Age", 30 }
             })
             .Where("Id = {0}", 5);
 
@@ -54,8 +54,8 @@ public class ClickHouseQueryBuilderTests
             .From("Order-Items")
             .Update(new Dictionary<string, object>
             {
-                {"Item-Name", "Test's Item"},
-                {"Price", 9.99m}
+                { "Item-Name", "Test's Item" },
+                { "Price", 9.99m }
             })
             .Where("Id = {0}", 10);
 
@@ -74,7 +74,7 @@ public class ClickHouseQueryBuilderTests
             .From("Products")
             .Update(new Dictionary<string, object>
             {
-                {"Stock", 50}
+                { "Stock", 50 }
             })
             .Where("Category = {0}", "Electronics")
             .Where("Price > {0}", 100);
@@ -94,7 +94,7 @@ public class ClickHouseQueryBuilderTests
             .From("Users")
             .Update(new Dictionary<string, object>
             {
-                {"Status", "Active"}
+                { "Status", "Active" }
             })
             .Where("Age >= {0}", 18)
             .Where("Age <= {0}", 65)
@@ -277,6 +277,7 @@ public class ClickHouseQueryBuilderTests
         string sql = builder.Build();
 
         // Assert
-        Assert.Equal("SELECT `COUNT(*) as Total`, `Category` FROM `Products` WHERE Price > 100 AND Stock > 0 AND (IsActive = 1 OR Discount > 0.1)", sql);
+        Assert.Equal("SELECT `COUNT(*) as Total`, `Category` FROM `Products` WHERE Price > 100 AND Stock > 0 AND (IsActive = 1 OR Discount > 0.1)",
+            sql);
     }
 }

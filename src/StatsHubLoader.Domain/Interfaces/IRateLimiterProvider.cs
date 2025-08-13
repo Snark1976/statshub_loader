@@ -3,7 +3,7 @@ using System.Threading.RateLimiting;
 namespace StatsHubLoader.Domain.Interfaces;
 
 /// <summary>
-/// Interface for accessing rate limiters.
+///     Interface for accessing rate limiters.
 /// </summary>
 public interface IRateLimiterProvider
 {

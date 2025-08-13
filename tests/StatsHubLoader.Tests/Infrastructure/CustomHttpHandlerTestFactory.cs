@@ -11,11 +11,12 @@ using Xunit.Abstractions;
 namespace StatsHubLoader.Tests.Infrastructure;
 
 /// <summary>
-/// Factory for creating test setups for CustomHttpHandler tests with customizable configuration and dependencies.
+///     Factory for creating test setups for CustomHttpHandler tests with customizable configuration and dependencies.
 /// </summary>
 public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
 {
     private readonly ITestOutputHelper _output = output ?? throw new ArgumentNullException(nameof(output));
+
     private Dictionary<string, string?> _configData = new()
     {
         { "HttpClient:MaxRetryAttemptsForRequest", "2" },
@@ -25,12 +26,14 @@ public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
         { "HttpClient:MaxRetryAttemptsForLimiter", "10" },
         { "HttpClient:DefaultCacheTtlSeconds", "600" }
     };
+
     private Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _httpResponseFunc = (req, _) =>
         Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
             RequestMessage = req,
             Content = new StringContent("{\"success\":true}")
         });
+
     private TokenBucketRateLimiterOptions _rateLimiterOptions = new()
     {
         TokenLimit = 100,
@@ -42,7 +45,7 @@ public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
     };
 
     /// <summary>
-    /// Configures the test configuration with the specified dictionary.
+    ///     Configures the test configuration with the specified dictionary.
     /// </summary>
     /// <param name="configData">The configuration data dictionary.</param>
     /// <returns>The current factory instance for chaining.</returns>
@@ -53,7 +56,7 @@ public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Configures the HTTP response behavior for the test.
+    ///     Configures the HTTP response behavior for the test.
     /// </summary>
     /// <param name="responseFunc">The function that returns the HTTP response.</param>
     /// <returns>The current factory instance for chaining.</returns>
@@ -64,7 +67,7 @@ public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Configures the rate limiter options for the test.
+    ///     Configures the rate limiter options for the test.
     /// </summary>
     /// <param name="options">The rate limiter options.</param>
     /// <returns>The current factory instance for chaining.</returns>
@@ -75,7 +78,7 @@ public sealed class CustomHttpHandlerTestFactory(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Builds the test setup with the configured dependencies and returns the test components.
+    ///     Builds the test setup with the configured dependencies and returns the test components.
     /// </summary>
     /// <returns>A tuple containing the HttpClient, ICache, HttpMetrics, ILogger, and TokenBucketRateLimiter.</returns>
     public (HttpClient Client, ICache Cache, HttpMetrics Metrics, ILogger<CustomHttpHandler> Logger, TokenBucketRateLimiter RateLimiter) Build()

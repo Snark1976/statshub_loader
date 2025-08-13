@@ -8,7 +8,7 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Infrastructure.DistributedCache;
 
 /// <summary>
-/// Implementation of ICache using StackExchange.Redis for caching operations.
+///     Implementation of ICache using StackExchange.Redis for caching operations.
 /// </summary>
 public class RedisCache : ICache
 {
@@ -17,7 +17,7 @@ public class RedisCache : ICache
     private readonly ILogger<RedisCache> _logger;
 
     /// <summary>
-    /// Implementation of ICache using StackExchange.Redis for caching operations.
+    ///     Implementation of ICache using StackExchange.Redis for caching operations.
     /// </summary>
     public RedisCache(RedisConnectionFactory factory, ILogger<RedisCache> logger)
     {
@@ -27,20 +27,22 @@ public class RedisCache : ICache
     }
 
     /// <summary>
-    /// Sets a value in the cache with specified cache options.
+    ///     Sets a value in the cache with specified cache options.
     /// </summary>
     /// <param name="key">The key to set.</param>
     /// <param name="value">The value to set.</param>
     /// <param name="options">The cache entry options, if any (e.g., expiration, priority).</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the asynchronous operation, returning true if successful.</returns>
-    public async Task<bool> SetAsync<T>(string key, T value, DistributedCacheEntryOptions? options = null, CancellationToken cancellationToken = default)
+    public async Task<bool> SetAsync<T>(string key, T value, DistributedCacheEntryOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(key))
         {
             _logger.LogWarning("Attempted to set cache with null or empty key");
             return false;
         }
+
         if (value == null)
         {
             _logger.LogWarning("Attempted to set cache with null value for key {Key}", key);
@@ -53,13 +55,9 @@ public class RedisCache : ICache
             TimeSpan? expiry = options?.AbsoluteExpirationRelativeToNow ?? options?.SlidingExpiration;
             bool success = await _database.StringSetAsync(key, serializedValue, expiry).WaitAsync(cancellationToken);
             if (success)
-            {
                 _logger.LogDebug("Cached value for key {Key} with expiry {Expiry}", key, expiry?.ToString() ?? "none");
-            }
             else
-            {
                 _logger.LogWarning("Failed to cache value for key {Key}", key);
-            }
             return success;
         }
         catch (OperationCanceledException)
@@ -75,7 +73,7 @@ public class RedisCache : ICache
     }
 
     /// <summary>
-    /// Gets a value from the cache.
+    ///     Gets a value from the cache.
     /// </summary>
     /// <param name="key">The key to retrieve.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -114,7 +112,7 @@ public class RedisCache : ICache
     }
 
     /// <summary>
-    /// Checks if a key exists in the cache.
+    ///     Checks if a key exists in the cache.
     /// </summary>
     /// <param name="key">The key to check.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -146,7 +144,7 @@ public class RedisCache : ICache
     }
 
     /// <summary>
-    /// Removes a key from the cache.
+    ///     Removes a key from the cache.
     /// </summary>
     /// <param name="key">The key to remove.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -179,7 +177,7 @@ public class RedisCache : ICache
     }
 
     /// <summary>
-    /// Removes all keys matching the specified pattern from the cache using SCAN.
+    ///     Removes all keys matching the specified pattern from the cache using SCAN.
     /// </summary>
     /// <param name="pattern">The pattern to match keys (e.g., "wb:orders:*").</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -212,7 +210,8 @@ public class RedisCache : ICache
 
                 if (iterationRemoved > 0)
                 {
-                    _logger.LogDebug("Removed {Count} keys matching pattern {Pattern} on server {Server}", iterationRemoved, pattern, server.EndPoint);
+                    _logger.LogDebug("Removed {Count} keys matching pattern {Pattern} on server {Server}", iterationRemoved, pattern,
+                        server.EndPoint);
                     totalRemoved += iterationRemoved;
                 }
                 else
@@ -222,13 +221,9 @@ public class RedisCache : ICache
             }
 
             if (totalRemoved == 0)
-            {
                 _logger.LogInformation("No keys found for pattern {Pattern} across all servers", pattern);
-            }
             else
-            {
                 _logger.LogInformation("Total removed {Count} keys matching pattern {Pattern}", totalRemoved, pattern);
-            }
             return totalRemoved > 0;
         }
         catch (OperationCanceledException)

@@ -15,11 +15,11 @@ namespace StatsHubLoader.Tests.UnitTests.Worker;
 
 public class WorkerTests
 {
-    private readonly IStatsCollectorFactory _statsCollectorFactory;
     private readonly IDistributedLockFactory _distributedLockFactory;
     private readonly ILogger<SWorker> _logger;
-    private readonly SWorker _worker;
     private readonly MethodInfo _processMessageAsyncMethod;
+    private readonly IStatsCollectorFactory _statsCollectorFactory;
+    private readonly SWorker _worker;
 
     public WorkerTests()
     {
@@ -77,7 +77,9 @@ public class WorkerTests
     }
 
     private Task InvokeProcessMessageAsync(string messageJson)
-        => (Task)_processMessageAsyncMethod.Invoke(_worker, [messageJson])!;
+    {
+        return (Task)_processMessageAsyncMethod.Invoke(_worker, [messageJson])!;
+    }
 
     [Fact]
     public async Task ProcessMessageAsync_AllCollectorsSucceed_LogsSuccess()

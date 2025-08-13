@@ -1,18 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
 using StatsHubLoader.Domain.Interfaces;
 using StatsHubLoader.Infrastructure.Http.WbClient;
-using StatsHubLoader.Infrastructure.Http.WbClients;
 using WbApiClient = StatsHubLoader.Infrastructure.Http.WbClient.WbApiClient;
 
 namespace StatsHubLoader.Infrastructure.Http;
 
 /// <summary>
-/// Extension methods for registering HTTP-related services in the dependency injection container.
+///     Extension methods for registering HTTP-related services in the dependency injection container.
 /// </summary>
 public static class HttpServiceCollectionExtensions
 {
     /// <summary>
-    /// Configures HTTP client services with resilience strategies for the Marketplace API.
+    ///     Configures HTTP client services with resilience strategies for the Marketplace API.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The updated service collection.</returns>
@@ -24,16 +23,20 @@ public static class HttpServiceCollectionExtensions
         services.AddSingleton<IRateLimiterProviderFactory, RateLimiterProviderFactory>();
 
         services.AddTransient<CustomHttpHandler>();
-        
-        services.AddHttpClient("MarketplaceApiClient")
+
+        services.AddHttpClient("MarketplaceApiClient", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(300);
+            })
             .AddHttpMessageHandler<CustomHttpHandler>()
             .AddResilienceHandler("MarketplaceApiPipeline", (builder, context) =>
             {
                 ResiliencePipelineFactory factory = context.ServiceProvider.GetRequiredService<ResiliencePipelineFactory>();
                 factory.ConfigurePipeline(builder);
             });
+        
         services.AddTransient<IWbApiClient, WbApiClient>();
-        services.AddTransient<IWbApiClient2,  WbApiClient2>();
+        services.AddTransient<IWbApiClient2, WbApiClient2>();
 
         return services;
     }

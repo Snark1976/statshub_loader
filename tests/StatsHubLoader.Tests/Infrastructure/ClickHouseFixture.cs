@@ -6,8 +6,6 @@ namespace StatsHubLoader.Tests.Infrastructure;
 
 public class ClickHouseFixture : IAsyncLifetime
 {
-    public ClickHouseContainer Container { get; }
-
     public ClickHouseFixture()
     {
         Container = new ClickHouseBuilder()
@@ -17,19 +15,24 @@ public class ClickHouseFixture : IAsyncLifetime
             .WithEnvironment("CLICKHOUSE_PASSWORD", "default")
             .WithWaitStrategy(Wait.ForUnixContainer()
                 .UntilPortIsAvailable(8123)
-                .UntilHttpRequestIsSucceeded(req => 
+                .UntilHttpRequestIsSucceeded(req =>
                     req.ForPath("/ping")
-                       .ForPort(8123)
-                       .ForResponseMessageMatching(async resp =>
-                       {
-                           string content = await resp.Content.ReadAsStringAsync();
-                           bool isReady = resp.IsSuccessStatusCode && content.Equals("Ok.\n");
-                           return isReady;
-                       })))
+                        .ForPort(8123)
+                        .ForResponseMessageMatching(async resp =>
+                        {
+                            string content = await resp.Content.ReadAsStringAsync();
+                            bool isReady = resp.IsSuccessStatusCode && content.Equals("Ok.\n");
+                            return isReady;
+                        })))
             .Build();
     }
 
-    public Task InitializeAsync() => Container.StartAsync();
+    public ClickHouseContainer Container { get; }
+
+    public Task InitializeAsync()
+    {
+        return Container.StartAsync();
+    }
 
     public async Task DisposeAsync()
     {

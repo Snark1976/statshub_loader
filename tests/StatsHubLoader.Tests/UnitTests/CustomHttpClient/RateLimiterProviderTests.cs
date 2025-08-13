@@ -1,8 +1,6 @@
 using System.Threading.RateLimiting;
 using FluentAssertions;
-using StatsHubLoader.Domain.Entities;
 using StatsHubLoader.Infrastructure.Http;
-using StatsHubLoader.Domain.Interfaces;
 using Xunit;
 
 namespace StatsHubLoader.Tests.UnitTests.CustomHttpClient;
@@ -53,17 +51,12 @@ public class RateLimiterProviderTests
         Task<TokenBucketRateLimiter>[] tasks = new Task<TokenBucketRateLimiter>[concurrentTasks];
 
         // Act
-        for (int i = 0; i < concurrentTasks; i++)
-        {
-            tasks[i] = Task.Run(() => provider.GetOrCreateLimiter(key));
-        }
+        for (int i = 0; i < concurrentTasks; i++) tasks[i] = Task.Run(() => provider.GetOrCreateLimiter(key));
         TokenBucketRateLimiter[] limiters = await Task.WhenAll(tasks);
 
         // Assert
         TokenBucketRateLimiter firstLimiter = limiters[0];
         foreach (TokenBucketRateLimiter limiter in limiters)
-        {
             limiter.Should().BeSameAs(firstLimiter, "Concurrent calls with same key should return the same limiter");
-        }
     }
 }

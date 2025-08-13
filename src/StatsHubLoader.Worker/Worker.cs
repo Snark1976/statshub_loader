@@ -4,10 +4,9 @@ using StatsHubLoader.Domain.Interfaces;
 
 namespace StatsHubLoader.Worker;
 
-
 /// <summary>
-/// Background service that consumes seller processing tasks from a message queue
-/// and executes them in parallel with distributed locking and rate limiting.
+///     Background service that consumes seller processing tasks from a message queue
+///     and executes them in parallel with distributed locking and rate limiting.
 /// </summary>
 public class Worker(
     WorkerConfiguration configuration,
@@ -21,7 +20,7 @@ public class Worker(
     private readonly SemaphoreSlim _semaphore = new(configuration.MaxConcurrentWorkers);
 
     /// <summary>
-    /// Executes the background service, consuming messages from the queue with concurrency limits.
+    ///     Executes the background service, consuming messages from the queue with concurrency limits.
     /// </summary>
     /// <param name="stoppingToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
@@ -46,7 +45,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Stops the worker service gracefully.
+    ///     Stops the worker service gracefully.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
@@ -57,7 +56,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Disposes of the worker resources.
+    ///     Disposes of the worker resources.
     /// </summary>
     public override void Dispose()
     {
@@ -66,7 +65,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Processes a single message from the message queue.
+    ///     Processes a single message from the message queue.
     /// </summary>
     /// <param name="message">The message to process.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
@@ -82,19 +81,16 @@ public class Worker(
     }
 
     /// <summary>
-    /// Deserializes a message into a <see cref="SellerTask"/> object.
+    ///     Deserializes a message into a <see cref="SellerTask" /> object.
     /// </summary>
     /// <param name="message">The message to deserialize.</param>
-    /// <returns>The deserialized <see cref="SellerTask"/>, or null if deserialization fails.</returns>
+    /// <returns>The deserialized <see cref="SellerTask" />, or null if deserialization fails.</returns>
     private SellerTask? DeserializeMessage(string message)
     {
         try
         {
             SellerTask? sellerTask = JsonSerializer.Deserialize<SellerTask>(message);
-            if (sellerTask == null)
-            {
-                logger.LogError("Deserialized SellerTask is null. Message: {Message}", message);
-            }
+            if (sellerTask == null) logger.LogError("Deserialized SellerTask is null. Message: {Message}", message);
             return sellerTask;
         }
         catch (JsonException ex)
@@ -105,20 +101,20 @@ public class Worker(
     }
 
     /// <summary>
-    /// Processes a <see cref="SellerTask"/> with distributed locking and collector execution.
+    ///     Processes a <see cref="SellerTask" /> with distributed locking and collector execution.
     /// </summary>
     /// <param name="sellerTask">The task to process.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     private async Task ProcessSellerTaskAsync(SellerTask sellerTask)
     {
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
-        
+
         using CancellationTokenSource cts = new(configuration.SellerProcessingTimeout);
 
         await using IDistributedLock distributedLock = distributedLockFactory.CreateLock(
-            lockKey: $"lock:{sellerTask.Marketplace}:{sellerTask.SellerId}", 
-            lockTimeout: configuration.BasicLockInterval
-            );
+            $"lock:{sellerTask.Marketplace}:{sellerTask.SellerId}",
+            configuration.BasicLockInterval
+        );
         if (!await distributedLock.AcquireAsync())
         {
             logger.LogWarning("Task already in progress: {Marketplace}, {SellerId}, {TaskType}",
@@ -129,7 +125,7 @@ public class Worker(
         Task extendTask = ExtendLockPeriodicallyAsync(distributedLock, cts.Token);
 
         IRateLimiterProvider limiterProvider = rateLimiterProviderFactory.CreateProvider();
-        
+
         IStatsCollector[] collectors = GetCollectors(sellerTask, scope);
 
         Task<CollectorTaskResult>[] tasks = collectors
@@ -144,7 +140,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Executes a single collector and returns its result.
+    ///     Executes a single collector and returns its result.
     /// </summary>
     /// <param name="sellerTask">The task containing marketplace and task type information.</param>
     /// <param name="collector">The collector to execute.</param>
@@ -175,7 +171,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Logs the overall results of collector execution for a task.
+    ///     Logs the overall results of collector execution for a task.
     /// </summary>
     /// <param name="sellerTask">The task containing marketplace and task type information.</param>
     /// <param name="totalCount">The total number of collectors executed.</param>
@@ -192,24 +188,20 @@ public class Worker(
             .ToArray();
 
         if (failedCollectors.Length != 0)
-        {
             logger.LogWarning("Task processing completed for {Marketplace}, {SellerId}, {TaskType}. " +
-                             "{SuccessfulCount} of {TotalCount} collectors succeeded. Failed collectors: {FailedCollectors}",
+                              "{SuccessfulCount} of {TotalCount} collectors succeeded. Failed collectors: {FailedCollectors}",
                 sellerTask.Marketplace, sellerTask.SellerId, sellerTask.TaskType,
                 successfulCount, totalCount,
                 string.Join(", ", failedCollectors));
-        }
         else
-        {
             logger.LogInformation("Task processing completed for {Marketplace}, {SellerId}, {TaskType}. " +
-                                 "{SuccessfulCount} of {TotalCount} collectors succeeded.",
+                                  "{SuccessfulCount} of {TotalCount} collectors succeeded.",
                 sellerTask.Marketplace, sellerTask.SellerId, sellerTask.TaskType,
                 successfulCount, totalCount);
-        }
     }
 
     /// <summary>
-    /// Retrieves collectors for a given task from the factory.
+    ///     Retrieves collectors for a given task from the factory.
     /// </summary>
     /// <param name="sellerTask">The task containing marketplace and task type information.</param>
     /// <param name="scope"></param>
@@ -236,7 +228,7 @@ public class Worker(
     }
 
     /// <summary>
-    /// Periodically extends the distributed lock while the task is being processed.
+    ///     Periodically extends the distributed lock while the task is being processed.
     /// </summary>
     /// <param name="distributedLock">The distributed lock to extend.</param>
     /// <param name="token">The cancellation token to monitor.</param>
@@ -260,9 +252,9 @@ public class Worker(
             logger.LogError(ex, "Error during lock extension.");
         }
     }
-    
+
     /// <summary>
-    /// Represents the result of a single collector task execution.
+    ///     Represents the result of a single collector task execution.
     /// </summary>
     /// <param name="CollectorName">The name of the collector.</param>
     /// <param name="Success">Indicates whether the collector executed successfully.</param>
