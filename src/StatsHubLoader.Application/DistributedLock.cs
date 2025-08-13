@@ -5,7 +5,7 @@ using StatsHubLoader.Domain.Interfaces;
 namespace StatsHubLoader.Application;
 
 /// <summary>
-///     Represents a distributed lock based on a cache entry.
+/// Represents a distributed lock based on a cache entry.
 /// </summary>
 public class DistributedLock(
     string lockKey,
@@ -24,12 +24,12 @@ public class DistributedLock(
         ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
 
         bool acquired = await cache.SetAsync(lockKey, _lockValue, _cacheOptions);
-        logger.LogInformation("Lock {Status}  for key: {LockKey}", acquired ? "acquired" : "already held", lockKey);
+        logger.LogInformation("Lock {Status} for key: {LockKey}", acquired ? "acquired" : "already held", lockKey);
 
         return acquired;
     }
 
-    /// <inheritdoc />
+    /// <inheritdocYe />
     public async Task ExtendAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
@@ -40,9 +40,17 @@ public class DistributedLock(
     /// <inheritdoc />
     public async Task ReleaseAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DistributedLock));
-        await cache.RemoveAsync(lockKey);
-        logger.LogInformation("Lock released for key: {LockKey}", lockKey);
+        if (_disposed) return;
+
+        try
+        {
+            await cache.RemoveAsync(lockKey);
+            logger.LogInformation("Lock released for key: {LockKey}", lockKey);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to release lock for key: {LockKey}", lockKey);
+        }
     }
 
     /// <inheritdoc />
@@ -50,7 +58,14 @@ public class DistributedLock(
     {
         if (_disposed) return;
         _disposed = true;
-        await ReleaseAsync();
+        try
+        {
+            await ReleaseAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Error during lock disposal for key: {LockKey}", lockKey);
+        }
     }
 
     /// <inheritdoc />

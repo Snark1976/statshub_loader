@@ -24,6 +24,7 @@ public static class Program
 
         builder.Services.AddSingleton<RabbitMqConfiguration>();
         builder.Services.AddSingleton<IMessageConsumer, RabbitMqConsumer>();
+        builder.Services.AddTransient<IRabbitMqPublisher, RabbitMqPublisher>();
 
         builder.Services.AddSingleton<RedisConnectionFactory>();
         builder.Services.AddSingleton<ICache, RedisCache>();
