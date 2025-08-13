@@ -10,7 +10,7 @@ namespace StatsHubLoader.Infrastructure.Http.WbClient;
 public partial class WbApiClient
 {
     public async Task<List<AcceptanceDto>> FetchAcceptanceReportAsync(
-        DateTimeOffset from, DateTimeOffset to, WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+        DateOnly from, DateOnly to, WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
         string taskId = await CreateReportAsync(from, to, authToken, limiterProvider, cancellationToken);
 
@@ -23,12 +23,10 @@ public partial class WbApiClient
     }
 
     private async Task<string> CreateReportAsync(
-        DateTimeOffset from, DateTimeOffset to, WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
+        DateOnly from, DateOnly to,  WbAuthTokenInfo authToken, IRateLimiterProvider limiterProvider, CancellationToken cancellationToken)
     {
         TokenBucketRateLimiter rateLimiter = limiterProvider.GetOrCreateLimiter("acceptance_report_create");
-        string dateFrom = TimeZoneInfo.ConvertTime(from.UtcDateTime, _moscowZone).ToString("yyyy-MM-dd");
-        string dateTo = TimeZoneInfo.ConvertTime(to.UtcDateTime, _moscowZone).ToString("yyyy-MM-dd");
-        string uri = $"https://seller-analytics-api.wildberries.ru/api/v1/acceptance_report?dateFrom={dateFrom}&dateTo={dateTo}";
+        string uri = $"https://seller-analytics-api.wildberries.ru/api/v1/acceptance_report?dateFrom={from:yyyy-MM-dd}&dateTo={to:yyyy-MM-dd}";
         HttpRequestMessage request = new(HttpMethod.Get, uri);
         request.Headers.Add("Authorization", authToken.Token);
         request.AddOptions(rateLimiter);

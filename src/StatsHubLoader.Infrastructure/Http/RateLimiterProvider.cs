@@ -29,8 +29,8 @@ public sealed class RateLimiterProvider : IRateLimiterProvider
         { "promotion_config", new LimiterOptions(1, 1, 61 * 1000) },
         { "promotion_fullstats", new LimiterOptions(5, 1, 61 * 1000) },
         { "acceptance_report_create", new LimiterOptions(1, 1, 61 * 1000) },
-        { "acceptance_report_check", new LimiterOptions(1, 1, 6 * 1000) },
-        { "acceptance_report_download", new LimiterOptions(1, 1, 61 * 1000) }
+        { "acceptance_report_check", new LimiterOptions(1, 1, 10 * 1000) },
+        { "acceptance_report_download", new LimiterOptions(1, 1, 70 * 1000) }
     }.ToFrozenDictionary();
 
     private readonly ConcurrentDictionary<string, TokenBucketRateLimiter> _limiterPool = [];

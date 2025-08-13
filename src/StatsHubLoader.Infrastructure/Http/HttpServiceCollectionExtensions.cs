@@ -24,13 +24,17 @@ public static class HttpServiceCollectionExtensions
 
         services.AddTransient<CustomHttpHandler>();
 
-        services.AddHttpClient("MarketplaceApiClient")
+        services.AddHttpClient("MarketplaceApiClient", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(300);
+            })
             .AddHttpMessageHandler<CustomHttpHandler>()
             .AddResilienceHandler("MarketplaceApiPipeline", (builder, context) =>
             {
                 ResiliencePipelineFactory factory = context.ServiceProvider.GetRequiredService<ResiliencePipelineFactory>();
                 factory.ConfigurePipeline(builder);
             });
+        
         services.AddTransient<IWbApiClient, WbApiClient>();
         services.AddTransient<IWbApiClient2, WbApiClient2>();
 

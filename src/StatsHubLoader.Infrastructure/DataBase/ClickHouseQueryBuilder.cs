@@ -295,6 +295,7 @@ public class ClickHouseQueryBuilder : IQueryBuilder
             {
                 string s => $"'{s.Replace("'", "''")}'",
                 DateTime dt => $"'{dt:yyyy-MM-dd HH:mm:ss}'",
+                DateOnly d => $"'{d:yyyy-MM-dd}'",
                 Guid guid => $"'{guid}'",
                 bool b => b ? "1" : "0",
                 decimal d => d.ToString(CultureInfo.InvariantCulture),

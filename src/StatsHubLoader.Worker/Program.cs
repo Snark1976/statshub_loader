@@ -44,7 +44,8 @@ public static class Program
         if (builder.Environment.IsDevelopment())
         {
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen(c => { c.SwaggerDoc("v1", new OpenApiInfo { Title = "StatsHubLoader Debug API", Version = "v1" }); });
+            builder.Services.AddSwaggerGen(c => 
+                { c.SwaggerDoc("v1", new OpenApiInfo { Title = "StatsHubLoader Debug API", Version = "v1" }); });
 
             builder.Services.AddCors(options =>
             {

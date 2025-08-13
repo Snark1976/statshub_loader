@@ -93,6 +93,7 @@ public static class DbModelHelper
         if (type == typeof(string)) return "String";
         if (type == typeof(bool)) return "UInt8"; // Note: ClickHouse uses UInt8 for boolean (0=false, 1=true) as it lacks a native Boolean type.
         if (type == typeof(DateTime)) return "DateTime";
+        if (type == typeof(DateOnly)) return "Date";
         if (type == typeof(Guid)) return "UUID";
         if (Nullable.GetUnderlyingType(type) != null)
             return $"Nullable({MapToClickHouseType(Nullable.GetUnderlyingType(type)!)})";

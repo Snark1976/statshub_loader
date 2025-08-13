@@ -190,7 +190,7 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
     }
 
     /// <summary>
-    ///     Maps a single row from a DbDataReader to an entity instance.
+    /// Maps a single row from a DbDataReader to an entity instance.
     /// </summary>
     /// <param name="reader">The DbDataReader containing the data.</param>
     /// <returns>A mapped entity instance.</returns>
@@ -206,12 +206,57 @@ public class ClickHouseRepository<T>(ClickHouseConnection connection, IQueryBuil
             if (reader.IsDBNull(ordinal)) continue;
 
             object value = reader.GetValue(ordinal);
+            Type sourceType = value.GetType();
             Type targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
-            prop.SetValue(instance, Convert.ChangeType(value, targetType));
+            try
+            {
+                object? convertedValue = ConvertValue(value, sourceType, targetType);
+                prop.SetValue(instance, convertedValue);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to map column '{prop.Name}' from type {sourceType.Name} to {targetType.Name}.", ex);
+            }
         }
 
         return instance;
+    }
+
+    /// <summary>
+    /// Converts a value from the source type to the target type with specific handling for known type pairs.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <param name="sourceType">The source type of the value.</param>
+    /// <param name="targetType">The target type to convert to.</param>
+    /// <returns>The converted value.</returns>
+    private static object? ConvertValue(object value, Type sourceType, Type targetType)
+    {
+        // Handle same type or compatible types directly
+        if (sourceType == targetType || targetType.IsAssignableFrom(sourceType))
+            return value;
+
+        // Handle DateOnly from DateTime
+        if (targetType == typeof(DateOnly) && sourceType == typeof(DateTime))
+            return DateOnly.FromDateTime((DateTime)value);
+
+        // Handle nullable types
+        if (Nullable.GetUnderlyingType(targetType) is { } underlyingType)
+        {
+            return value == DBNull.Value ? null : ConvertValue(value, sourceType, underlyingType);
+        }
+
+        // Fallback to standard conversion
+        try
+        {
+            return Convert.ChangeType(value, targetType);
+        }
+        catch (InvalidCastException ex)
+        {
+            throw new InvalidCastException(
+                $"Cannot convert value of type {sourceType.Name} to {targetType.Name}.", ex);
+        }
     }
 
     /// <summary>

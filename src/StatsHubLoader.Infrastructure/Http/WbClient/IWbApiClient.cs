@@ -145,8 +145,8 @@ public interface IWbApiClient
     /// <exception cref="HttpRequestException">Thrown when the API request fails due to network or server issues.</exception>
     /// <exception cref="OperationCanceledException">Thrown when the operation is canceled via the cancellation token.</exception>
     Task<List<AcceptanceDto>> FetchAcceptanceReportAsync(
-        DateTimeOffset from,
-        DateTimeOffset to,
+        DateOnly from,
+        DateOnly to,
         WbAuthTokenInfo authToken,
         IRateLimiterProvider limiterProvider,
         CancellationToken cancellationToken);

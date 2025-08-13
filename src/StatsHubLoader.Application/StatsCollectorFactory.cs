@@ -36,7 +36,9 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
             CreateCollector("wbSales"),
             CreateCollector("wbOrders"),
             CreateCollector("wbIncomes"),
-            CreateCollector("wbAdvertStats")
+            CreateCollector("wbAdvertStats"),
+            CreateCollector("wbAcceptance")
+            
         ];
     }
 
@@ -44,7 +46,7 @@ public class StatsCollectorFactory(IServiceProvider serviceProvider) : IStatsCol
     {
         return
         [
-            CreateCollector("wbAdvertStats")
+            CreateCollector("wbAcceptance")
         ];
     }
 

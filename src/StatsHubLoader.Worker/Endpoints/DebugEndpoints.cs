@@ -153,7 +153,7 @@ public static class DebugEndpoints
                     { } t when t == typeof(IRateLimiterProvider) => rateLimiterProvider,
                     { } t when t == typeof(CancellationToken) => cancellationToken,
                     _ => paramDict.TryGetValue(param.Name!, out string? value)
-                        ? Convert.ChangeType(value, param.ParameterType)
+                        ? ConvertValue(value, param.ParameterType)
                         : param.IsOptional
                             ? param.DefaultValue
                             : throw new InvalidOperationException($"Missing parameter: {param.Name}")
@@ -167,5 +167,26 @@ public static class DebugEndpoints
         }
 
         return invokeParams;
+    }
+    
+    private static object? ConvertValue(string value, Type targetType)
+    {
+        try
+        {
+            return Convert.ChangeType(value, targetType);
+        }
+        catch
+        {
+            MethodInfo? parseMethod = targetType.GetMethod("Parse", [typeof(string)]);
+            if (parseMethod != null && parseMethod.IsStatic)
+            {
+                return parseMethod.Invoke(null, [value]);
+            }
+
+            if (targetType.IsEnum)
+                return Enum.Parse(targetType, value, ignoreCase: true);
+
+            throw;
+        }
     }
 }
